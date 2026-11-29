@@ -3,16 +3,16 @@
 ## Phase 1: Setup & Infrastruktur Gratis (Vercel + Neon + PWA)
 - [x] Initialize React + TypeScript project dengan Vite
 - [x] Konfigurasi Tailwind CSS v4
-- [ ] Setup `vite-plugin-pwa` (`manifest.json`, Service Worker, ikon aplikasi, mode `standalone`)
-- [ ] Setup Neon PostgreSQL project & environment variables (`DATABASE_URL`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `APP_PASSCODE`, `AUTH_SECRET`)
-- [ ] Setup Drizzle ORM + schema `wallets` & `transactions` + migrasi awal
-- [ ] Setup struktur Vercel Serverless API (`/api/v1/*`) & test deploy awal ke Vercel (free tier)
+- [x] Setup `vite-plugin-pwa` (`manifest.json`, Service Worker, ikon aplikasi, mode `standalone`)
+- [x] Setup Neon PostgreSQL project & environment variables (`DATABASE_URL`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `APP_PASSCODE`, `AUTH_SECRET`)
+- [x] Setup Drizzle ORM + schema `wallets` & `transactions` + migrasi awal
+- [x] Setup struktur Vercel Serverless API (`/api/v1/*`) & test deploy awal ke Vercel (free tier)
 
 ## Phase 2: Single-User Auth, Multi-Dompet & Transaksi Manual (MVP Core)
-- [ ] Implementasi single-user PIN/Passcode auth (`/api/v1/auth/login`, `/api/v1/auth/logout`, `/api/v1/auth/me` + halaman lock screen)
-- [ ] API & UI manajemen Multi-Dompet (`cash`, `bank`, `ewallet`) + kalkulasi saldo berjalan per dompet
-- [ ] API & UI CRUD transaksi (`expense`, `income`, `transfer` antar-dompet) + validasi input lengkap
-- [ ] Halaman riwayat transaksi dengan filter kategori, tipe, dompet, & rentang tanggal + halaman edit/hapus transaksi
+- [x] Implementasi single-user PIN/Passcode auth (`/api/v1/auth/login`, `/api/v1/auth/logout`, `/api/v1/auth/me` + halaman lock screen)
+- [x] API & UI manajemen Multi-Dompet (`cash`, `bank`, `ewallet`) + kalkulasi saldo berjalan per dompet
+- [x] API & UI CRUD transaksi (`expense`, `income`, `transfer` antar-dompet) + validasi input lengkap
+- [x] Halaman riwayat transaksi dengan filter kategori, tipe, dompet, & rentang tanggal + halaman edit/hapus transaksi
 
 ## Phase 3: AI Receipt Scanner, AI Voice Logger & Review Modal (MVP AI)
 - [ ] Endpoint `POST /api/v1/transactions/parse-media` (terima multipart <= 4MB, kirim ke Gemini API dengan `responseSchema`)

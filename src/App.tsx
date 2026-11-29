@@ -1,121 +1,462 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { HistorySection } from './components/HistorySection'
+import {
+  HistoryIcon,
+  LogOutIcon,
+  PlusIcon,
+  RefreshIcon,
+  WalletIcon,
+} from './components/Icons'
+import { LockScreen } from './components/LockScreen'
+import { TransactionForm } from './components/TransactionForm'
+import { WalletSection } from './components/WalletSection'
+import {
+  ApiError,
+  authLogout,
+  authMe,
+  createTransaction,
+  createWallet,
+  deleteTransaction,
+  deleteWallet,
+  getTransactions,
+  getWallets,
+  updateTransaction,
+  updateWallet,
+} from './lib/api'
+import { getCurrentYearMonth } from './lib/format'
+import type {
+  Transaction,
+  TransactionFilters,
+  TransactionPayload,
+  Wallet,
+  WalletPayload,
+} from './types/finance'
 
-function App() {
-  const [count, setCount] = useState(0)
+type AuthState = 'checking' | 'unauthenticated' | 'authenticated'
+type TabKey = 'wallets' | 'add' | 'history'
+
+export function App() {
+  const [authState, setAuthState] = useState<AuthState>('checking')
+  const [authCheckError, setAuthCheckError] = useState<string | null>(null)
+  const [activeTab, setActiveTab] = useState<TabKey>('wallets')
+
+  const [wallets, setWallets] = useState<Wallet[]>([])
+  const [totalBalance, setTotalBalance] = useState(0)
+  const [walletsLoading, setWalletsLoading] = useState(false)
+
+  const [transactions, setTransactions] = useState<Transaction[]>([])
+  const [transactionsLoading, setTransactionsLoading] = useState(false)
+
+  const [filters, setFilters] = useState<TransactionFilters>(() => ({
+    month: getCurrentYearMonth(),
+    type: '',
+    category: '',
+    walletId: '',
+  }))
+
+  const [globalError, setGlobalError] = useState<string | null>(null)
+  const [toast, setToast] = useState<string | null>(null)
+  const toastTimerRef = useRef<number | null>(null)
+  const txRequestIdRef = useRef(0)
+
+  const showToast = useCallback((message: string) => {
+    setToast(message)
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current)
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null)
+    }, 3500)
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current)
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    authMe()
+      .then((res) => {
+        if (cancelled) return
+        setAuthCheckError(null)
+        if (res.authenticated) {
+          setWalletsLoading(true)
+          setTransactionsLoading(true)
+          setAuthState('authenticated')
+        } else {
+          setAuthState('unauthenticated')
+        }
+      })
+      .catch((err) => {
+        if (cancelled) return
+        if (err instanceof ApiError) {
+          setAuthCheckError(err.message)
+        } else {
+          setAuthCheckError('Gagal memeriksa sesi ke server')
+        }
+        setAuthState('unauthenticated')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const handleApiError = useCallback((err: unknown, fallback: string) => {
+    if (err instanceof ApiError && err.status === 401) {
+      setAuthState('unauthenticated')
+      return
+    }
+    if (err instanceof ApiError) {
+      setGlobalError(err.message)
+    } else {
+      setGlobalError(fallback)
+    }
+  }, [])
+
+  const loadWallets = useCallback(async () => {
+    setWalletsLoading(true)
+    try {
+      const res = await getWallets()
+      setWallets(res.wallets)
+      setTotalBalance(res.totalBalance)
+      setGlobalError(null)
+    } catch (err) {
+      handleApiError(err, 'Gagal memuat daftar dompet')
+    } finally {
+      setWalletsLoading(false)
+    }
+  }, [handleApiError])
+
+  const loadTransactions = useCallback(
+    async (activeFilters: TransactionFilters) => {
+      const reqId = ++txRequestIdRef.current
+      setTransactionsLoading(true)
+      try {
+        const res = await getTransactions(activeFilters)
+        if (reqId !== txRequestIdRef.current) return
+        setTransactions(res.transactions)
+        setGlobalError(null)
+      } catch (err) {
+        if (reqId !== txRequestIdRef.current) return
+        handleApiError(err, 'Gagal memuat riwayat transaksi')
+      } finally {
+        if (reqId === txRequestIdRef.current) {
+          setTransactionsLoading(false)
+        }
+      }
+    },
+    [handleApiError],
+  )
+
+  useEffect(() => {
+    if (authState !== 'authenticated') return
+    let cancelled = false
+    getWallets()
+      .then((res) => {
+        if (cancelled) return
+        setWallets(res.wallets)
+        setTotalBalance(res.totalBalance)
+        setGlobalError(null)
+      })
+      .catch((err) => {
+        if (cancelled) return
+        handleApiError(err, 'Gagal memuat daftar dompet')
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setWalletsLoading(false)
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [authState, handleApiError])
+
+  useEffect(() => {
+    if (authState !== 'authenticated') return
+    const reqId = ++txRequestIdRef.current
+    getTransactions(filters)
+      .then((res) => {
+        if (reqId !== txRequestIdRef.current) return
+        setTransactions(res.transactions)
+        setGlobalError(null)
+      })
+      .catch((err) => {
+        if (reqId !== txRequestIdRef.current) return
+        handleApiError(err, 'Gagal memuat riwayat transaksi')
+      })
+      .finally(() => {
+        if (reqId === txRequestIdRef.current) {
+          setTransactionsLoading(false)
+        }
+      })
+  }, [authState, filters, handleApiError])
+
+  function handleChangeFilters(nextFilters: TransactionFilters) {
+    setTransactionsLoading(true)
+    setFilters(nextFilters)
+  }
+
+  async function refreshAll() {
+    await Promise.all([loadWallets(), loadTransactions(filters)])
+  }
+
+  async function handleLogout() {
+    try {
+      await authLogout()
+    } finally {
+      setWallets([])
+      setTransactions([])
+      setTotalBalance(0)
+      setAuthState('unauthenticated')
+    }
+  }
+
+  async function handleCreateWallet(payload: WalletPayload) {
+    await createWallet(payload)
+    await loadWallets()
+    showToast('Dompet berhasil ditambahkan')
+  }
+
+  async function handleUpdateWallet(id: string, payload: WalletPayload) {
+    await updateWallet(id, payload)
+    await loadWallets()
+    showToast('Dompet berhasil diperbarui')
+  }
+
+  async function handleDeleteWallet(id: string) {
+    await deleteWallet(id)
+    await loadWallets()
+    showToast('Dompet berhasil dihapus')
+  }
+
+  async function handleCreateTransaction(payload: TransactionPayload) {
+    await createTransaction(payload)
+    await refreshAll()
+    showToast('Transaksi berhasil disimpan')
+  }
+
+  async function handleUpdateTransaction(
+    id: string,
+    payload: TransactionPayload,
+  ) {
+    await updateTransaction(id, payload)
+    await refreshAll()
+    showToast('Transaksi berhasil diperbarui')
+  }
+
+  async function handleDeleteTransaction(id: string) {
+    await deleteTransaction(id)
+    await refreshAll()
+    showToast('Transaksi berhasil dihapus')
+  }
+
+  if (authState === 'checking') {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-zinc-950 px-4 text-zinc-300">
+        <p className="text-base">Memuat CatatKeuangan...</p>
+      </div>
+    )
+  }
+
+  if (authState === 'unauthenticated') {
+    return (
+      <div>
+        {authCheckError && (
+          <div className="bg-red-500/15 px-4 py-2 text-center text-sm text-red-300">
+            {authCheckError}
+          </div>
+        )}
+        <LockScreen
+          onSuccess={() => {
+            setAuthCheckError(null)
+            setWalletsLoading(true)
+            setTransactionsLoading(true)
+            setAuthState('authenticated')
+          }}
+        />
+      </div>
+    )
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className="min-h-screen bg-zinc-950 text-zinc-100">
+      <header className="sticky top-0 z-30 border-b border-zinc-800 bg-zinc-950/90 backdrop-blur">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
+          <div className="flex items-center gap-3">
+            <span className="text-lg font-semibold tracking-tight text-zinc-100">
+              CatatKeuangan
+            </span>
+          </div>
 
-      <div className="ticks"></div>
+          <nav
+            aria-label="Navigasi utama"
+            className="hidden items-center gap-1 rounded-xl border border-zinc-800 bg-zinc-900 p-1 md:flex"
+          >
+            <button
+              type="button"
+              onClick={() => setActiveTab('wallets')}
+              className={`inline-flex min-h-[40px] items-center gap-2 rounded-lg px-3.5 py-1.5 text-sm font-medium transition ${
+                activeTab === 'wallets'
+                  ? 'bg-amber-500 text-zinc-950'
+                  : 'text-zinc-300 hover:text-zinc-100'
+              }`}
+            >
+              <WalletIcon className="h-4 w-4" />
+              <span>Dompet</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('add')}
+              className={`inline-flex min-h-[40px] items-center gap-2 rounded-lg px-3.5 py-1.5 text-sm font-medium transition ${
+                activeTab === 'add'
+                  ? 'bg-amber-500 text-zinc-950'
+                  : 'text-zinc-300 hover:text-zinc-100'
+              }`}
+            >
+              <PlusIcon className="h-4 w-4" />
+              <span>Catat</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('history')}
+              className={`inline-flex min-h-[40px] items-center gap-2 rounded-lg px-3.5 py-1.5 text-sm font-medium transition ${
+                activeTab === 'history'
+                  ? 'bg-amber-500 text-zinc-950'
+                  : 'text-zinc-300 hover:text-zinc-100'
+              }`}
+            >
+              <HistoryIcon className="h-4 w-4" />
+              <span>Riwayat</span>
+            </button>
+          </nav>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void refreshAll()}
+              aria-label="Muat ulang data"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900 text-zinc-300 transition hover:border-zinc-700 hover:text-zinc-100"
+            >
+              <RefreshIcon className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm font-medium text-zinc-300 transition hover:border-zinc-700 hover:text-zinc-100"
+            >
+              <LogOutIcon className="h-4 w-4" />
+              <span className="hidden sm:inline">Keluar</span>
+            </button>
+          </div>
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+      </header>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+      <main className="mx-auto max-w-5xl px-4 pt-5 pb-24 md:pb-10">
+        {toast && (
+          <div
+            role="status"
+            className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/15 px-4 py-3 text-sm font-medium text-amber-300"
+          >
+            {toast}
+          </div>
+        )}
+
+        {globalError && (
+          <div
+            role="alert"
+            className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300"
+          >
+            <span>{globalError}</span>
+            <button
+              type="button"
+              onClick={() => setGlobalError(null)}
+              className="shrink-0 font-medium underline"
+            >
+              Tutup
+            </button>
+          </div>
+        )}
+
+        {activeTab === 'wallets' && (
+          <WalletSection
+            wallets={wallets}
+            totalBalance={totalBalance}
+            loading={walletsLoading}
+            onCreateWallet={handleCreateWallet}
+            onUpdateWallet={handleUpdateWallet}
+            onDeleteWallet={handleDeleteWallet}
+          />
+        )}
+
+        {activeTab === 'add' && (
+          <section className="mx-auto max-w-2xl rounded-2xl border border-zinc-800 bg-zinc-900 p-5">
+            <h1 className="mb-4 text-lg font-semibold text-zinc-100">
+              Catat Transaksi Baru
+            </h1>
+            <TransactionForm
+              wallets={wallets}
+              onSubmit={handleCreateTransaction}
+              onGoToWallets={() => setActiveTab('wallets')}
+            />
+          </section>
+        )}
+
+        {activeTab === 'history' && (
+          <HistorySection
+            wallets={wallets}
+            transactions={transactions}
+            filters={filters}
+            loading={transactionsLoading}
+            onChangeFilters={handleChangeFilters}
+            onUpdateTransaction={handleUpdateTransaction}
+            onDeleteTransaction={handleDeleteTransaction}
+          />
+        )}
+      </main>
+
+      <nav
+        aria-label="Navigasi mobile"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-zinc-800 bg-zinc-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      >
+        <div className="grid grid-cols-3">
+          <button
+            type="button"
+            onClick={() => setActiveTab('wallets')}
+            className={`flex min-h-[56px] flex-col items-center justify-center gap-1 text-xs font-medium transition ${
+              activeTab === 'wallets' ? 'text-amber-400' : 'text-zinc-400'
+            }`}
+          >
+            <WalletIcon className="h-5 w-5" />
+            <span>Dompet</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('add')}
+            className={`flex min-h-[56px] flex-col items-center justify-center gap-1 text-xs font-medium transition ${
+              activeTab === 'add' ? 'text-amber-400' : 'text-zinc-400'
+            }`}
+          >
+            <PlusIcon className="h-5 w-5" />
+            <span>Catat</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('history')}
+            className={`flex min-h-[56px] flex-col items-center justify-center gap-1 text-xs font-medium transition ${
+              activeTab === 'history' ? 'text-amber-400' : 'text-zinc-400'
+            }`}
+          >
+            <HistoryIcon className="h-5 w-5" />
+            <span>Riwayat</span>
+          </button>
+        </div>
+      </nav>
+    </div>
   )
 }
 
