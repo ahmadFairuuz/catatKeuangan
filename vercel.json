@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/((?!api/|@|src/|node_modules/|__vite|.*\\.).*)",
+      "destination": "/index.html"
+    }
+  ]
+}
