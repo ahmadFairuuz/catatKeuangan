@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { AiCaptureBar } from './components/AiCaptureBar'
+import { AiReviewModal } from './components/AiReviewModal'
 import { HistorySection } from './components/HistorySection'
 import {
   HistoryIcon,
@@ -15,6 +17,7 @@ import {
   authLogout,
   authMe,
   createTransaction,
+  createTransactionsBatch,
   createWallet,
   deleteTransaction,
   deleteWallet,
@@ -25,6 +28,7 @@ import {
 } from './lib/api'
 import { getCurrentYearMonth } from './lib/format'
 import type {
+  ParsedMediaResponse,
   Transaction,
   TransactionFilters,
   TransactionPayload,
@@ -46,6 +50,8 @@ export function App() {
 
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [transactionsLoading, setTransactionsLoading] = useState(false)
+  const [pendingAiResult, setPendingAiResult] =
+    useState<ParsedMediaResponse | null>(null)
 
   const [filters, setFilters] = useState<TransactionFilters>(() => ({
     month: getCurrentYearMonth(),
@@ -212,6 +218,7 @@ export function App() {
       setWallets([])
       setTransactions([])
       setTotalBalance(0)
+      setPendingAiResult(null)
       setAuthState('unauthenticated')
     }
   }
@@ -253,6 +260,14 @@ export function App() {
     await deleteTransaction(id)
     await refreshAll()
     showToast('Transaksi berhasil dihapus')
+  }
+
+  async function handleSaveAiBatch(payloads: TransactionPayload[]) {
+    await createTransactionsBatch(payloads)
+    setPendingAiResult(null)
+    await refreshAll()
+    setActiveTab('history')
+    showToast(`${payloads.length} transaksi AI berhasil disimpan`)
   }
 
   if (authState === 'checking') {
@@ -383,27 +398,42 @@ export function App() {
         )}
 
         {activeTab === 'wallets' && (
-          <WalletSection
-            wallets={wallets}
-            totalBalance={totalBalance}
-            loading={walletsLoading}
-            onCreateWallet={handleCreateWallet}
-            onUpdateWallet={handleUpdateWallet}
-            onDeleteWallet={handleDeleteWallet}
-          />
+          <div className="space-y-4">
+            <AiCaptureBar
+              disabled={wallets.length === 0}
+              onParsed={(res) => setPendingAiResult(res)}
+              onUnauthorized={() => setAuthState('unauthenticated')}
+            />
+            <WalletSection
+              wallets={wallets}
+              totalBalance={totalBalance}
+              loading={walletsLoading}
+              onCreateWallet={handleCreateWallet}
+              onUpdateWallet={handleUpdateWallet}
+              onDeleteWallet={handleDeleteWallet}
+            />
+          </div>
         )}
 
         {activeTab === 'add' && (
-          <section className="mx-auto max-w-2xl rounded-2xl border border-zinc-800 bg-zinc-900 p-5">
-            <h1 className="mb-4 text-lg font-semibold text-zinc-100">
-              Catat Transaksi Baru
-            </h1>
-            <TransactionForm
-              wallets={wallets}
-              onSubmit={handleCreateTransaction}
-              onGoToWallets={() => setActiveTab('wallets')}
+          <div className="mx-auto max-w-2xl space-y-4">
+            <AiCaptureBar
+              disabled={wallets.length === 0}
+              onParsed={(res) => setPendingAiResult(res)}
+              onNeedWallet={() => setActiveTab('wallets')}
+              onUnauthorized={() => setAuthState('unauthenticated')}
             />
-          </section>
+            <section className="rounded-2xl border border-zinc-800 bg-zinc-900 p-5">
+              <h1 className="mb-4 text-lg font-semibold text-zinc-100">
+                Catat Transaksi Manual
+              </h1>
+              <TransactionForm
+                wallets={wallets}
+                onSubmit={handleCreateTransaction}
+                onGoToWallets={() => setActiveTab('wallets')}
+              />
+            </section>
+          </div>
         )}
 
         {activeTab === 'history' && (
@@ -456,6 +486,16 @@ export function App() {
           </button>
         </div>
       </nav>
+
+      {pendingAiResult && (
+        <AiReviewModal
+          sourceType={pendingAiResult.source_type}
+          initialItems={pendingAiResult.transactions}
+          wallets={wallets}
+          onSaveAll={handleSaveAiBatch}
+          onClose={() => setPendingAiResult(null)}
+        />
+      )}
     </div>
   )
 }

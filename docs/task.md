@@ -15,10 +15,10 @@
 - [x] Halaman riwayat transaksi dengan filter kategori, tipe, dompet, & rentang tanggal + halaman edit/hapus transaksi
 
 ## Phase 3: AI Receipt Scanner, AI Voice Logger & Review Modal (MVP AI)
-- [ ] Endpoint `POST /api/v1/transactions/parse-media` (terima multipart <= 4MB, kirim ke Gemini API dengan `responseSchema`)
-- [ ] AI Receipt Scanner: akses kamera belakang (`capture="environment"`) / galeri + kompresi gambar client-side via HTML5 Canvas (`max 1024px`, JPEG `0.8`)
-- [ ] AI Voice Expense Logger: `MediaRecorder` lintas OS (`audio/webm` Android/Chrome & `audio/mp4`/`m4a` iOS/Safari) + parsing multi-transaksi & slang Rupiah (`rb`, `k`, `goceng`, `ceban`, `gopek`)
-- [ ] Editable Review Before Save Modal (pilih dompet, koreksi judul/nominal/kategori/tanggal, hapus item, tombol **Simpan Semua** via batch insert)
+- [x] Endpoint `POST /api/v1/transactions/parse-media` (terima multipart <= 4MB, kirim ke Gemini API dengan `responseSchema`)
+- [x] AI Receipt Scanner: akses kamera belakang (`capture="environment"`) / galeri + kompresi gambar client-side via HTML5 Canvas (`max 1024px`, JPEG `0.8`)
+- [x] AI Voice Expense Logger: `MediaRecorder` lintas OS (`audio/webm` Android/Chrome & `audio/mp4`/`m4a` iOS/Safari) + parsing multi-transaksi & slang Rupiah (`rb`, `k`, `goceng`, `ceban`, `gopek`)
+- [x] Editable Review Before Save Modal (pilih dompet, koreksi judul/nominal/kategori/tanggal, hapus item, tombol **Simpan Semua** via batch insert)
 
 ## Phase 4: Dashboard Ringkasan & Mobile-First Polish (MVP UI)
 - [ ] Dashboard utama: Total Saldo keseluruhan, rincian saldo per dompet, Total Pemasukan vs Pengeluaran bulan berjalan

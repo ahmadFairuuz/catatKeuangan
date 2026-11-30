@@ -1,5 +1,6 @@
 import { getMonthRange } from './format'
 import type {
+  ParsedMediaResponse,
   Transaction,
   TransactionFilters,
   TransactionPayload,
@@ -19,7 +20,11 @@ export class ApiError extends Error {
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers)
-  if (init?.body !== undefined && !headers.has('Content-Type')) {
+  if (
+    init?.body !== undefined &&
+    !(init.body instanceof FormData) &&
+    !headers.has('Content-Type')
+  ) {
     headers.set('Content-Type', 'application/json')
   }
 
@@ -141,5 +146,28 @@ export function deleteTransaction(
 ): Promise<{ deleted: boolean; id: string }> {
   return request(`/api/v1/transactions/${encodeURIComponent(id)}`, {
     method: 'DELETE',
+  })
+}
+
+export function createTransactionsBatch(
+  payloads: TransactionPayload[],
+): Promise<{ transactions: Transaction[] }> {
+  return request('/api/v1/transactions', {
+    method: 'POST',
+    body: JSON.stringify({ transactions: payloads }),
+  })
+}
+
+export function parseMediaTransactions(
+  file: File,
+  todayIsoDate: string,
+): Promise<ParsedMediaResponse> {
+  const formData = new FormData()
+  formData.append('media', file, file.name)
+  formData.append('today', todayIsoDate)
+
+  return request('/api/v1/transactions/parse-media', {
+    method: 'POST',
+    body: formData,
   })
 }

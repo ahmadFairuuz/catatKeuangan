@@ -98,3 +98,18 @@ export interface TransactionPayload {
   notes: string | null
   source?: TransactionSource
 }
+
+export type AiMediaSourceType = 'receipt' | 'voice'
+
+export interface ParsedAiTransaction {
+  title: string
+  amount: number
+  category: TransactionCategory
+  date: string // "YYYY-MM-DD" atau ""
+  type?: 'expense' | 'income'
+}
+
+export interface ParsedMediaResponse {
+  source_type: AiMediaSourceType
+  transactions: ParsedAiTransaction[]
+}
