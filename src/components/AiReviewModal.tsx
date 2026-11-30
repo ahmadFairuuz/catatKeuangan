@@ -7,6 +7,7 @@ import {
   type AiMediaSourceType,
   type ParsedAiTransaction,
   type TransactionCategory,
+  type TransactionLineItem,
   type TransactionPayload,
   type Wallet,
 } from '../types/finance'
@@ -20,6 +21,13 @@ interface AiReviewModalProps {
   onClose: () => void
 }
 
+interface DraftLineItem {
+  key: string
+  name: string
+  qtyRaw: string
+  priceRaw: string
+}
+
 interface DraftItem {
   key: string
   type: 'expense' | 'income'
@@ -29,6 +37,7 @@ interface DraftItem {
   category: TransactionCategory
   date: string
   notes: string
+  items: DraftLineItem[]
 }
 
 function makeDraftKey(): string {
@@ -47,6 +56,17 @@ function getEditableCategories(
     return [current, ...base]
   }
   return base
+}
+
+function sumLineItemPrices(lines: DraftLineItem[]): number {
+  let sum = 0
+  for (const line of lines) {
+    const p = Number(line.priceRaw)
+    if (Number.isFinite(p) && p > 0) {
+      sum += Math.round(p)
+    }
+  }
+  return sum
 }
 
 export function AiReviewModal({
@@ -69,6 +89,12 @@ export function AiReviewModal({
       category: item.category,
       date: item.date || getTodayIsoDate(),
       notes: '',
+      items: (item.items ?? []).map((line) => ({
+        key: makeDraftKey(),
+        name: line.name,
+        qtyRaw: String(line.qty),
+        priceRaw: String(line.price),
+      })),
     })),
   )
 
@@ -136,9 +162,69 @@ export function AiReviewModal({
         category: 'Makan & Minum',
         date: getTodayIsoDate(),
         notes: '',
+        items: [],
       },
     ])
     setError(null)
+  }
+
+  function updateLineItem(
+    draftKey: string,
+    lineKey: string,
+    patch: Partial<DraftLineItem>,
+  ) {
+    setDrafts((prev) =>
+      prev.map((draft) => {
+        if (draft.key !== draftKey) return draft
+        const nextItems = draft.items.map((line) =>
+          line.key === lineKey ? { ...line, ...patch } : line,
+        )
+        const nextSum = sumLineItemPrices(nextItems)
+        return {
+          ...draft,
+          items: nextItems,
+          amountRaw: nextSum > 0 ? String(nextSum) : draft.amountRaw,
+        }
+      }),
+    )
+  }
+
+  function addLineItem(draftKey: string) {
+    setDrafts((prev) =>
+      prev.map((draft) => {
+        if (draft.key !== draftKey) return draft
+        return {
+          ...draft,
+          items: [
+            ...draft.items,
+            {
+              key: makeDraftKey(),
+              name: '',
+              qtyRaw: '1',
+              priceRaw: '',
+            },
+          ],
+        }
+      }),
+    )
+  }
+
+  function removeLineItem(draftKey: string, lineKey: string) {
+    setDrafts((prev) =>
+      prev.map((draft) => {
+        if (draft.key !== draftKey) return draft
+        const nextItems = draft.items.filter((line) => line.key !== lineKey)
+        const nextSum = sumLineItemPrices(nextItems)
+        return {
+          ...draft,
+          items: nextItems,
+          amountRaw:
+            nextItems.length > 0 && nextSum > 0
+              ? String(nextSum)
+              : draft.amountRaw,
+        }
+      }),
+    )
   }
 
   async function handleSaveAll() {
@@ -175,6 +261,40 @@ export function AiReviewModal({
         return
       }
 
+      const validLineItems: TransactionLineItem[] = []
+      for (let j = 0; j < item.items.length; j++) {
+        const line = item.items[j]
+        const lineLabel = `${label} (Rincian #${j + 1})`
+        const trimmedName = line.name.trim()
+        if (!trimmedName) {
+          setError(`${lineLabel}: Nama barang wajib diisi`)
+          return
+        }
+        const parsedQty = line.qtyRaw === '' ? 1 : Number(line.qtyRaw)
+        if (
+          !Number.isSafeInteger(parsedQty) ||
+          parsedQty < 1 ||
+          parsedQty > 9999
+        ) {
+          setError(`${lineLabel}: Qty harus angka bulat 1-9999`)
+          return
+        }
+        const parsedPrice = Number(line.priceRaw)
+        if (
+          !line.priceRaw ||
+          !Number.isSafeInteger(parsedPrice) ||
+          parsedPrice <= 0
+        ) {
+          setError(`${lineLabel}: Harga item harus angka bulat > 0`)
+          return
+        }
+        validLineItems.push({
+          name: trimmedName,
+          qty: parsedQty,
+          price: parsedPrice,
+        })
+      }
+
       payloads.push({
         walletId: item.walletId,
         destinationWalletId: null,
@@ -184,6 +304,7 @@ export function AiReviewModal({
         amount: parsedAmount,
         date: item.date,
         notes: item.notes.trim() ? item.notes.trim() : null,
+        items: validLineItems.length > 0 ? validLineItems : null,
         source: sourceType,
       })
     }
@@ -225,7 +346,7 @@ export function AiReviewModal({
               id="ai-review-modal-title"
               className="mt-2 text-lg font-semibold text-zinc-100"
             >
-              Review Sebelum Simpan ({drafts.length} item)
+              Review Sebelum Simpan ({drafts.length} transaksi)
             </h2>
           </div>
           <button
@@ -330,7 +451,7 @@ export function AiReviewModal({
                       type="button"
                       onClick={() => removeDraft(item.key)}
                       disabled={saving}
-                      aria-label={`Hapus item ${idx + 1}`}
+                      aria-label={`Hapus transaksi ${idx + 1}`}
                       className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900 text-zinc-400 transition hover:border-red-500/40 hover:text-red-300"
                     >
                       <TrashIcon className="h-4 w-4" />
@@ -356,7 +477,7 @@ export function AiReviewModal({
 
                     <div>
                       <label className="mb-1 block text-xs font-medium text-zinc-400">
-                        Nominal (Rp)
+                        Total Nominal (Rp)
                       </label>
                       <input
                         type="text"
@@ -439,6 +560,90 @@ export function AiReviewModal({
                     </div>
                   </div>
 
+                  <div className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-3">
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-zinc-300">
+                        Rincian Pecahan Item ({item.items.length})
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => addLineItem(item.key)}
+                        disabled={saving}
+                        className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-zinc-700 bg-zinc-800 px-2.5 py-1 text-xs font-medium text-zinc-200 transition hover:bg-zinc-700"
+                      >
+                        <PlusIcon className="h-3.5 w-3.5" />
+                        <span>Tambah Rincian</span>
+                      </button>
+                    </div>
+
+                    {item.items.length === 0 ? (
+                      <p className="text-xs text-zinc-500">
+                        Belum ada rincian pecahan item (opsional).
+                      </p>
+                    ) : (
+                      <div className="space-y-2">
+                        {item.items.map((line, lineIdx) => (
+                          <div
+                            key={line.key}
+                            className="grid grid-cols-12 items-center gap-2"
+                          >
+                            <input
+                              type="text"
+                              aria-label={`Nama rincian ${lineIdx + 1}`}
+                              maxLength={120}
+                              value={line.name}
+                              onChange={(e) =>
+                                updateLineItem(item.key, line.key, {
+                                  name: e.target.value,
+                                })
+                              }
+                              placeholder="Nama item"
+                              disabled={saving}
+                              className="col-span-12 min-h-[44px] rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-base text-zinc-100 placeholder-zinc-500 focus:border-amber-400 focus:outline-none sm:col-span-6"
+                            />
+                            <input
+                              type="text"
+                              aria-label={`Qty rincian ${lineIdx + 1}`}
+                              inputMode="numeric"
+                              value={line.qtyRaw}
+                              onChange={(e) =>
+                                updateLineItem(item.key, line.key, {
+                                  qtyRaw: e.target.value.replace(/\D/g, ''),
+                                })
+                              }
+                              placeholder="Qty"
+                              disabled={saving}
+                              className="col-span-3 min-h-[44px] rounded-xl border border-zinc-700 bg-zinc-950 px-2.5 py-2 text-center text-base text-zinc-100 tabular-nums placeholder-zinc-500 focus:border-amber-400 focus:outline-none sm:col-span-2"
+                            />
+                            <input
+                              type="text"
+                              aria-label={`Harga rincian ${lineIdx + 1}`}
+                              inputMode="numeric"
+                              value={line.priceRaw}
+                              onChange={(e) =>
+                                updateLineItem(item.key, line.key, {
+                                  priceRaw: e.target.value.replace(/\D/g, ''),
+                                })
+                              }
+                              placeholder="Harga"
+                              disabled={saving}
+                              className="col-span-7 min-h-[44px] rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-base font-medium text-amber-400 tabular-nums placeholder-zinc-500 focus:border-amber-400 focus:outline-none sm:col-span-3"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => removeLineItem(item.key, line.key)}
+                              disabled={saving}
+                              aria-label={`Hapus rincian ${lineIdx + 1}`}
+                              className="col-span-2 inline-flex min-h-[44px] items-center justify-center rounded-xl border border-zinc-800 bg-zinc-950 text-zinc-400 transition hover:border-red-500/40 hover:text-red-300 sm:col-span-1"
+                            >
+                              <TrashIcon className="h-4 w-4" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
                   <div>
                     <label className="mb-1 block text-xs font-medium text-zinc-400">
                       Catatan (Opsional)
@@ -467,7 +672,7 @@ export function AiReviewModal({
             className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-dashed border-zinc-700 bg-zinc-950/60 px-4 py-2 text-base font-medium text-zinc-300 transition hover:border-zinc-500 hover:text-zinc-100"
           >
             <PlusIcon className="h-4 w-4" />
-            <span>Tambah Item Manual</span>
+            <span>Tambah Transaksi Manual</span>
           </button>
         </div>
 
@@ -484,7 +689,7 @@ export function AiReviewModal({
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="text-xs text-zinc-400">
-                Total Nominal ({drafts.length} item)
+                Total Nominal ({drafts.length} transaksi)
               </p>
               <p className="text-lg font-semibold text-amber-400 tabular-nums">
                 {formatRupiah(totalNominal)}

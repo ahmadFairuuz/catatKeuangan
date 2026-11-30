@@ -128,6 +128,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             amount: tx.amount,
             date: tx.date,
             notes: tx.notes,
+            items: tx.items,
             source: tx.source,
           })),
         )

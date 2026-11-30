@@ -1,5 +1,4 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { requireAuth } from '../../../server/auth.js'
+import { isAuthenticatedRequest } from '../../../server/auth.js'
 import {
   MAX_MEDIA_BYTES,
   normalizeMediaMimeType,
@@ -7,15 +6,14 @@ import {
 } from '../../../server/gemini.js'
 import { isValidIsoDate } from '../../../server/validation.js'
 
-export const config = {
-  api: {
-    bodyParser: false,
-  },
-}
-
 const MAX_MULTIPART_BYTES = MAX_MEDIA_BYTES + 256 * 1024
 
-class PayloadTooLargeError extends Error {}
+function jsonResponse(body: unknown, status: number): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+  })
+}
 
 function getJakartaTodayIso(): string {
   return new Intl.DateTimeFormat('en-CA', {
@@ -24,34 +22,6 @@ function getJakartaTodayIso(): string {
     month: '2-digit',
     day: '2-digit',
   }).format(new Date())
-}
-
-async function readRawRequestBody(
-  req: VercelRequest,
-  maxBytes: number,
-): Promise<Buffer> {
-  if (Buffer.isBuffer(req.body)) {
-    if (req.body.byteLength > maxBytes) {
-      throw new PayloadTooLargeError('Ukuran file melebihi batas maksimal 4MB')
-    }
-    return req.body
-  }
-
-  const chunks: Buffer[] = []
-  let total = 0
-
-  for await (const rawChunk of req) {
-    const chunk = Buffer.isBuffer(rawChunk)
-      ? rawChunk
-      : Buffer.from(rawChunk as Uint8Array)
-    total += chunk.byteLength
-    if (total > maxBytes) {
-      throw new PayloadTooLargeError('Ukuran file melebihi batas maksimal 4MB')
-    }
-    chunks.push(chunk)
-  }
-
-  return Buffer.concat(chunks)
 }
 
 interface UploadedBlobLike {
@@ -70,60 +40,74 @@ function isUploadedBlob(value: unknown): value is UploadedBlobLike {
   )
 }
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
-  if (!requireAuth(req, res)) return
-
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' })
+export async function POST(request: Request): Promise<Response> {
+  if (!isAuthenticatedRequest(request)) {
+    return jsonResponse({ error: 'Unauthorized' }, 401)
   }
 
-  const rawContentType = req.headers['content-type']
-  const contentType = Array.isArray(rawContentType)
-    ? rawContentType[0]
-    : rawContentType
-
-  if (
-    typeof contentType !== 'string' ||
-    !contentType.toLowerCase().includes('multipart/form-data')
-  ) {
-    return res.status(400).json({ error: 'Content-Type harus multipart/form-data' })
+  const contentType = request.headers.get('content-type') ?? ''
+  if (!contentType.toLowerCase().includes('multipart/form-data')) {
+    return jsonResponse(
+      { error: 'Content-Type harus multipart/form-data' },
+      400,
+    )
   }
 
+  const rawContentLength = request.headers.get('content-length')
+  if (rawContentLength) {
+    const contentLength = Number(rawContentLength)
+    if (Number.isFinite(contentLength) && contentLength > MAX_MULTIPART_BYTES) {
+      return jsonResponse(
+        { error: 'Ukuran file melebihi batas maksimal 4MB' },
+        413,
+      )
+    }
+  }
+
+  let formData: FormData
   try {
-    const rawBuffer = await readRawRequestBody(req, MAX_MULTIPART_BYTES)
-    const formData = await new Response(new Uint8Array(rawBuffer), {
-      headers: { 'content-type': contentType },
-    }).formData()
+    formData = await request.formData()
+  } catch {
+    return jsonResponse(
+      { error: 'Gagal membaca data form upload' },
+      400,
+    )
+  }
 
-    const mediaEntry = formData.get('media')
-    if (!isUploadedBlob(mediaEntry) || mediaEntry.size <= 0) {
-      return res.status(400).json({ error: 'File media wajib diunggah' })
-    }
+  const mediaEntry = formData.get('media')
+  if (!isUploadedBlob(mediaEntry) || mediaEntry.size <= 0) {
+    return jsonResponse({ error: 'File media wajib diunggah' }, 400)
+  }
 
-    if (mediaEntry.size > MAX_MEDIA_BYTES) {
-      return res
-        .status(413)
-        .json({ error: 'Ukuran file melebihi batas maksimal 4MB' })
-    }
+  if (mediaEntry.size > MAX_MEDIA_BYTES) {
+    return jsonResponse(
+      { error: 'Ukuran file melebihi batas maksimal 4MB' },
+      413,
+    )
+  }
 
-    const fileName =
-      typeof mediaEntry.name === 'string' ? mediaEntry.name : ''
-    const fileType =
-      typeof mediaEntry.type === 'string' ? mediaEntry.type : ''
+  const fileName =
+    typeof mediaEntry.name === 'string' ? mediaEntry.name : ''
+  const fileType =
+    typeof mediaEntry.type === 'string' ? mediaEntry.type : ''
 
-    const normalized = normalizeMediaMimeType(fileType, fileName)
-    if (!normalized) {
-      return res.status(400).json({
+  const normalized = normalizeMediaMimeType(fileType, fileName)
+  if (!normalized) {
+    return jsonResponse(
+      {
         error:
           'Format file tidak didukung. Gunakan JPG, PNG, WEBP, WEBM, MP4, M4A, MP3, atau OGG.',
-      })
-    }
+      },
+      400,
+    )
+  }
 
-    const rawToday = formData.get('today')
-    const todayIsoDate = isValidIsoDate(rawToday)
-      ? rawToday
-      : getJakartaTodayIso()
+  const rawToday = formData.get('today')
+  const todayIsoDate = isValidIsoDate(rawToday)
+    ? rawToday
+    : getJakartaTodayIso()
 
+  try {
     const arrayBuffer = await mediaEntry.arrayBuffer()
     const fileBuffer = Buffer.from(arrayBuffer)
 
@@ -134,12 +118,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       todayIsoDate,
     })
 
-    return res.status(200).json(result)
+    return jsonResponse(result, 200)
   } catch (err) {
-    if (err instanceof PayloadTooLargeError) {
-      return res.status(413).json({ error: err.message })
-    }
-    const message = err instanceof Error ? err.message : 'Gagal memproses media'
-    return res.status(502).json({ error: message })
+    const message =
+      err instanceof Error ? err.message : 'Gagal memproses media'
+    return jsonResponse({ error: message }, 502)
   }
 }

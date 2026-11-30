@@ -59,6 +59,12 @@ export interface Wallet {
   updatedAt: string
 }
 
+export interface TransactionLineItem {
+  name: string
+  qty: number
+  price: number
+}
+
 export interface Transaction {
   id: string
   walletId: string
@@ -69,6 +75,7 @@ export interface Transaction {
   amount: number
   date: string
   notes: string | null
+  items: TransactionLineItem[] | null
   source: TransactionSource
   createdAt: string
   updatedAt: string
@@ -96,6 +103,7 @@ export interface TransactionPayload {
   amount: number
   date: string
   notes: string | null
+  items?: TransactionLineItem[] | null
   source?: TransactionSource
 }
 
@@ -107,6 +115,7 @@ export interface ParsedAiTransaction {
   category: TransactionCategory
   date: string // "YYYY-MM-DD" atau ""
   type?: 'expense' | 'income'
+  items?: TransactionLineItem[]
 }
 
 export interface ParsedMediaResponse {

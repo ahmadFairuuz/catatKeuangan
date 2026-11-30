@@ -16,6 +16,7 @@ import {
   ArrowDownIcon,
   ArrowSwapIcon,
   ArrowUpIcon,
+  ChevronDownIcon,
   FilterIcon,
   HistoryIcon,
   PencilIcon,
@@ -47,6 +48,11 @@ export function HistorySection({
   const [deletingTx, setDeletingTx] = useState<Transaction | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({})
+
+  function toggleExpanded(id: string) {
+    setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }))
+  }
 
   const walletNameMap = useMemo(
     () => new Map(wallets.map((w) => [w.id, w.name])),
@@ -265,65 +271,123 @@ export function HistorySection({
                 ? `${sourceName} -> ${destName}`
                 : sourceName
 
+            const lineItems = tx.items ?? []
+            const hasItems = lineItems.length > 0
+            const isExpanded = Boolean(expandedIds[tx.id])
+            const itemsSum = hasItems
+              ? lineItems.reduce((sum, item) => sum + item.price, 0)
+              : 0
+
             return (
               <article
                 key={tx.id}
-                className="flex flex-col justify-between gap-3 rounded-2xl border border-zinc-800 bg-zinc-900 p-4 sm:flex-row sm:items-center"
+                className="rounded-2xl border border-zinc-800 bg-zinc-900 p-4"
               >
-                <div className="flex min-w-0 items-start gap-3">
-                  <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-zinc-700 bg-zinc-950">
-                    {renderTypeIcon(tx.type)}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="truncate text-base font-medium text-zinc-100">
-                      {tx.title}
-                    </h3>
-                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-zinc-400">
-                      <span className="rounded-md border border-zinc-700 bg-zinc-800 px-2 py-0.5 text-zinc-300">
-                        {TRANSACTION_TYPE_LABELS[tx.type]}
-                      </span>
-                      <span className="rounded-md border border-zinc-800 bg-zinc-950 px-2 py-0.5 text-zinc-300">
-                        {tx.category}
-                      </span>
-                      <span>{walletRoute}</span>
-                      <span>·</span>
-                      <span>{formatDateId(tx.date)}</span>
+                <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-zinc-700 bg-zinc-950">
+                      {renderTypeIcon(tx.type)}
                     </div>
-                    {tx.notes && (
-                      <p className="mt-1.5 break-words text-sm text-zinc-400">
-                        {tx.notes}
-                      </p>
-                    )}
+                    <div className="min-w-0 flex-1">
+                      <h3 className="truncate text-base font-medium text-zinc-100">
+                        {tx.title}
+                      </h3>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-zinc-400">
+                        <span className="rounded-md border border-zinc-700 bg-zinc-800 px-2 py-0.5 text-zinc-300">
+                          {TRANSACTION_TYPE_LABELS[tx.type]}
+                        </span>
+                        <span className="rounded-md border border-zinc-800 bg-zinc-950 px-2 py-0.5 text-zinc-300">
+                          {tx.category}
+                        </span>
+                        <span>{walletRoute}</span>
+                        <span>·</span>
+                        <span>{formatDateId(tx.date)}</span>
+                      </div>
+                      {tx.notes && (
+                        <p className="mt-1.5 break-words text-sm text-zinc-400">
+                          {tx.notes}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 border-t border-zinc-800/80 pt-3 sm:shrink-0 sm:border-t-0 sm:pt-0">
+                    <p className="text-base font-semibold text-amber-400 tabular-nums sm:text-right">
+                      {renderNominalPrefix(tx.type)}
+                      {formatRupiah(tx.amount)}
+                    </p>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setEditingTx(tx)}
+                        aria-label={`Edit transaksi ${tx.title}`}
+                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-zinc-800 bg-zinc-950 text-zinc-300 transition hover:border-zinc-700 hover:text-zinc-100"
+                      >
+                        <PencilIcon className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDeleteError(null)
+                          setDeletingTx(tx)
+                        }}
+                        aria-label={`Hapus transaksi ${tx.title}`}
+                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-zinc-800 bg-zinc-950 text-zinc-400 transition hover:border-red-500/40 hover:text-red-300"
+                      >
+                        <TrashIcon className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 border-t border-zinc-800/80 pt-3 sm:shrink-0 sm:border-t-0 sm:pt-0">
-                  <p className="text-base font-semibold text-amber-400 tabular-nums sm:text-right">
-                    {renderNominalPrefix(tx.type)}
-                    {formatRupiah(tx.amount)}
-                  </p>
-                  <div className="flex items-center gap-1.5">
+                {hasItems && (
+                  <div className="mt-3 border-t border-zinc-800/80 pt-3">
                     <button
                       type="button"
-                      onClick={() => setEditingTx(tx)}
-                      aria-label={`Edit transaksi ${tx.title}`}
-                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-zinc-800 bg-zinc-950 text-zinc-300 transition hover:border-zinc-700 hover:text-zinc-100"
+                      onClick={() => toggleExpanded(tx.id)}
+                      aria-expanded={isExpanded}
+                      className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-sm font-medium text-zinc-300 transition hover:border-zinc-700 hover:text-zinc-100"
                     >
-                      <PencilIcon className="h-4 w-4" />
+                      <span>Rincian ({lineItems.length} item)</span>
+                      <ChevronDownIcon
+                        className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+                      />
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setDeleteError(null)
-                        setDeletingTx(tx)
-                      }}
-                      aria-label={`Hapus transaksi ${tx.title}`}
-                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-zinc-800 bg-zinc-950 text-zinc-400 transition hover:border-red-500/40 hover:text-red-300"
-                    >
-                      <TrashIcon className="h-4 w-4" />
-                    </button>
+
+                    {isExpanded && (
+                      <div className="mt-2.5 rounded-xl border border-zinc-800 bg-zinc-950/80 p-3">
+                        <ul className="divide-y divide-zinc-800/80">
+                          {lineItems.map((line, lineIdx) => (
+                            <li
+                              key={`${tx.id}-line-${lineIdx}`}
+                              className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0"
+                            >
+                              <div className="min-w-0">
+                                <span className="break-words text-sm text-zinc-200">
+                                  {line.name}
+                                </span>
+                                <span className="ml-2 rounded bg-zinc-800 px-1.5 py-0.5 text-xs text-zinc-400 tabular-nums">
+                                  {line.qty}x
+                                </span>
+                              </div>
+                              <span className="shrink-0 text-sm font-medium text-amber-400 tabular-nums">
+                                {formatRupiah(line.price)}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                        {itemsSum !== tx.amount && (
+                          <div className="mt-2 flex items-center justify-between border-t border-zinc-800 pt-2 text-xs text-zinc-400">
+                            <span>Subtotal Rincian</span>
+                            <span className="font-medium text-amber-400 tabular-nums">
+                              {formatRupiah(itemsSum)}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
-                </div>
+                )}
               </article>
             )
           })}

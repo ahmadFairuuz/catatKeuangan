@@ -156,6 +156,7 @@ export function TransactionForm({
         amount: parsedAmount,
         date,
         notes: notes.trim() ? notes.trim() : null,
+        items: type === 'transfer' ? null : (initialTransaction?.items ?? null),
         source: initialTransaction?.source ?? 'manual',
       })
 

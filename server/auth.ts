@@ -226,23 +226,20 @@ export function verifySessionToken(token: string, secret: string): boolean {
   }
 }
 
-export function extractSessionToken(req: VercelRequest): string | null {
-  const authHeader = req.headers.authorization
-  const authValue = Array.isArray(authHeader) ? authHeader[0] : authHeader
-  if (typeof authValue === 'string') {
+export function extractSessionTokenFromHeaders(
+  authValue: string | null,
+  cookieValue: string | null,
+): string | null {
+  if (typeof authValue === 'string' && authValue) {
     const match = /^Bearer\s+(.+)$/i.exec(authValue.trim())
     if (match?.[1]) {
       return match[1].trim()
     }
   }
 
-  const cookieHeader = req.headers.cookie
-  const rawCookie = Array.isArray(cookieHeader)
-    ? cookieHeader.join('; ')
-    : cookieHeader
-  if (typeof rawCookie !== 'string' || !rawCookie) return null
+  if (typeof cookieValue !== 'string' || !cookieValue) return null
 
-  const pairs = rawCookie.split(';')
+  const pairs = cookieValue.split(';')
   for (const pair of pairs) {
     const eqIndex = pair.indexOf('=')
     if (eqIndex === -1) continue
@@ -260,10 +257,31 @@ export function extractSessionToken(req: VercelRequest): string | null {
   return null
 }
 
+export function extractSessionToken(req: VercelRequest): string | null {
+  const authHeader = req.headers.authorization
+  const authValue = Array.isArray(authHeader) ? authHeader[0] : authHeader
+  const cookieHeader = req.headers.cookie
+  const rawCookie = Array.isArray(cookieHeader)
+    ? cookieHeader.join('; ')
+    : cookieHeader
+  return extractSessionTokenFromHeaders(authValue ?? null, rawCookie ?? null)
+}
+
 export function isAuthenticated(req: VercelRequest): boolean {
   const secret = process.env.AUTH_SECRET?.trim()
   if (!secret) return false
   const token = extractSessionToken(req)
+  if (!token) return false
+  return verifySessionToken(token, secret)
+}
+
+export function isAuthenticatedRequest(request: Request): boolean {
+  const secret = process.env.AUTH_SECRET?.trim()
+  if (!secret) return false
+  const token = extractSessionTokenFromHeaders(
+    request.headers.get('authorization'),
+    request.headers.get('cookie'),
+  )
   if (!token) return false
   return verifySessionToken(token, secret)
 }

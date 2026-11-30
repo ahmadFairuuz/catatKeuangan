@@ -63,6 +63,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           amount: parsed.data.amount,
           date: parsed.data.date,
           notes: parsed.data.notes,
+          items: parsed.data.items,
           updatedAt: new Date(),
         })
         .where(eq(transactions.id, id))

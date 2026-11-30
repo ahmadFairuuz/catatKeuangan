@@ -37,7 +37,8 @@ Aplikasi mengintegrasikan **Google Gemini API (Multimodal)** melalui backend unt
 - **Client-Side Image Compression:** Frontend wajib mengecilkan resolusi foto (maksimal lebar `1024px`, kualitas JPEG `0.8`) menggunakan HTML5 Canvas sebelum diunggah ke backend agar proses cepat, hemat kuota, dan aman di bawah batas ukuran body Vercel Serverless.
 - **AI Extraction:** Backend mengirim gambar ke Gemini API dengan `responseSchema` untuk mengekstrak:
   - Nama merchant / judul transaksi (`title`)
-  - Nominal total atau per item (`amount` dalam integer Rupiah)
+  - Nominal total akhir yang dibayar (`amount` dalam integer Rupiah)
+  - Rincian pecahan item struk (`items`: array berisi `name`, `qty`, `price` integer Rupiah, opsional jika tersedia pada struk)
   - Kategori otomatis (`category` sesuai daftar kategori standar)
   - Tanggal transaksi dari struk (`date` format `YYYY-MM-DD`, kosong/fallback jika tidak terbaca)
 
@@ -49,13 +50,13 @@ Aplikasi mengintegrasikan **Google Gemini API (Multimodal)** melalui backend unt
 
 ### 3.5 Modal Konfirmasi Hasil AI (Review Before Save)
 - Hasil parsing foto struk maupun suara **tidak boleh langsung disimpan permanen** ke database.
-- Tampilkan daftar hasil ekstraksi AI dalam *editable review modal* sehingga pengguna dapat memilih dompet sumber dana, mengoreksi judul/nominal/kategori/tanggal jika salah baca, atau menghapus item sebelum menekan tombol **Simpan Semua** (batch insert).
+- Tampilkan daftar hasil ekstraksi AI dalam *editable review modal* sehingga pengguna dapat memilih dompet sumber dana, mengoreksi judul/nominal/kategori/tanggal serta rincian pecahan item (`name`, `qty`, `price`), atau menghapus item sebelum menekan tombol **Simpan Semua** (batch insert).
 
 ### 3.6 Dashboard Ringkasan Keuangan & Riwayat
 - Menampilkan Total Saldo keseluruhan dan rincian saldo per dompet.
 - Ringkasan Total Pemasukan vs Total Pengeluaran bulan berjalan.
 - Grafik donat/batang persentase pengeluaran per kategori (Recharts) dan daftar transaksi terbaru.
-- Halaman/tampilan riwayat transaksi terfilter berdasarkan kategori, tipe (`expense` / `income` / `transfer`), dompet, dan rentang tanggal (bulan/tahun).
+- Halaman/tampilan riwayat transaksi terfilter berdasarkan kategori, tipe (`expense` / `income` / `transfer`), dompet, dan rentang tanggal (bulan/tahun), di mana transaksi dengan rincian pecahan struk tampil sebagai total nominal dan memiliki dropdown untuk membuka daftar itemnya.
 
 ---
 
@@ -112,6 +113,12 @@ interface Wallet {
   updatedAt: string;       // ISO timestamp
 }
 
+interface TransactionLineItem {
+  name: string;
+  qty: number;
+  price: number;                 // subtotal baris item dalam integer rupiah
+}
+
 interface Transaction {
   id: string;                     // uuid
   walletId: string;               // FK -> wallets.id (sumber dana, atau tujuan untuk income)
@@ -122,6 +129,7 @@ interface Transaction {
   amount: number;                 // integer > 0 (rupiah, tanpa desimal)
   date: string;                   // ISO 8601 date: "2026-11-29"
   notes?: string;                 // optional
+  items?: TransactionLineItem[] | null; // optional pecahan item struk
   source: TransactionSource;
   createdAt: string;              // ISO timestamp
   updatedAt: string;              // ISO timestamp
@@ -201,10 +209,16 @@ interface Receivable {
   "source_type": "receipt",
   "transactions": [
     {
-      "title": "Kopi Susu Gula Aren",
-      "amount": 22000,
+      "title": "Berkaa Shop",
+      "amount": 47000,
       "category": "Makan & Minum",
-      "date": "2026-11-21"
+      "date": "2022-04-14",
+      "type": "expense",
+      "items": [
+        { "name": "Nasi Ayam Geprek", "qty": 1, "price": 12000 },
+        { "name": "Nasi Ayam Kremes", "qty": 1, "price": 15000 },
+        { "name": "Nasi Goreng Spesial", "qty": 1, "price": 20000 }
+      ]
     }
   ]
 }

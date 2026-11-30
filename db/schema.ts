@@ -1,4 +1,18 @@
-import { index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import {
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core'
+
+export interface TransactionLineItem {
+  name: string
+  qty: number
+  price: number
+}
 
 export const WALLET_TYPES = ['cash', 'bank', 'ewallet'] as const
 export const TRANSACTION_TYPES = ['expense', 'income', 'transfer'] as const
@@ -41,6 +55,7 @@ export const transactions = pgTable(
     amount: integer('amount').notNull(),
     date: text('date').notNull(), // ISO 8601: "YYYY-MM-DD"
     notes: text('notes'),
+    items: jsonb('items').$type<TransactionLineItem[] | null>(),
     source: text('source', { enum: TRANSACTION_SOURCES }).notNull().default('manual'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),

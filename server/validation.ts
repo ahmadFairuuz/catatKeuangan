@@ -3,6 +3,7 @@ import {
   TRANSACTION_SOURCES,
   TRANSACTION_TYPES,
   WALLET_TYPES,
+  type TransactionLineItem,
 } from '../db/schema.js'
 
 export type WalletType = (typeof WALLET_TYPES)[number]
@@ -35,6 +36,7 @@ export interface ValidatedTransaction {
   amount: number
   date: string
   notes: string | null
+  items: TransactionLineItem[] | null
   source: TransactionSource
 }
 
@@ -253,6 +255,64 @@ export function validateSingleTransaction(
     notes = trimmedNotes ? trimmedNotes : null
   }
 
+  let items: TransactionLineItem[] | null = null
+  if (type !== 'transfer' && item.items !== undefined && item.items !== null) {
+    if (!Array.isArray(item.items)) {
+      return { ok: false, error: 'Rincian item harus berupa array' }
+    }
+    if (item.items.length > 50) {
+      return { ok: false, error: 'Rincian item maksimal 50 baris' }
+    }
+    const validatedItems: TransactionLineItem[] = []
+    for (let i = 0; i < item.items.length; i++) {
+      const rawLine = item.items[i]
+      if (!isPlainObject(rawLine)) {
+        return { ok: false, error: `Rincian item #${i + 1} tidak valid` }
+      }
+      if (typeof rawLine.name !== 'string' || !rawLine.name.trim()) {
+        return {
+          ok: false,
+          error: `Nama rincian item #${i + 1} wajib diisi`,
+        }
+      }
+      const lineName = rawLine.name.trim()
+      if (lineName.length > 120) {
+        return {
+          ok: false,
+          error: `Nama rincian item #${i + 1} maksimal 120 karakter`,
+        }
+      }
+      const lineQty = rawLine.qty === undefined ? 1 : rawLine.qty
+      if (
+        typeof lineQty !== 'number' ||
+        !Number.isSafeInteger(lineQty) ||
+        lineQty < 1 ||
+        lineQty > 9999
+      ) {
+        return {
+          ok: false,
+          error: `Jumlah (qty) item #${i + 1} harus bilangan bulat 1-9999`,
+        }
+      }
+      if (
+        typeof rawLine.price !== 'number' ||
+        !Number.isSafeInteger(rawLine.price) ||
+        rawLine.price <= 0
+      ) {
+        return {
+          ok: false,
+          error: `Harga item #${i + 1} harus bilangan bulat lebih dari 0`,
+        }
+      }
+      validatedItems.push({
+        name: lineName,
+        qty: lineQty,
+        price: rawLine.price,
+      })
+    }
+    items = validatedItems.length > 0 ? validatedItems : null
+  }
+
   let source: TransactionSource = 'manual'
   if (item.source !== undefined) {
     if (!isTransactionSource(item.source)) {
@@ -272,6 +332,7 @@ export function validateSingleTransaction(
       amount: item.amount,
       date: item.date,
       notes,
+      items,
       source,
     },
   }
@@ -323,6 +384,7 @@ const PATCHABLE_TX_KEYS = [
   'amount',
   'date',
   'notes',
+  'items',
 ] as const
 
 export function validateTransactionPatch(
@@ -336,6 +398,7 @@ export function validateTransactionPatch(
     amount: number
     date: string
     notes: string | null
+    items?: TransactionLineItem[] | null
     source: string
   },
 ): ValidationResult<ValidatedTransaction> {
@@ -364,6 +427,12 @@ export function validateTransactionPatch(
     amount: body.amount !== undefined ? body.amount : existing.amount,
     date: body.date !== undefined ? body.date : existing.date,
     notes: body.notes !== undefined ? body.notes : existing.notes,
+    items:
+      nextType === 'transfer'
+        ? null
+        : body.items !== undefined
+          ? body.items
+          : (existing.items ?? null),
     source: existing.source,
   }
 
