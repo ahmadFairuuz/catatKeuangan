@@ -13,16 +13,15 @@ export function LockScreen({ onSuccess }: LockScreenProps) {
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const trimmed = passcode.trim()
-    if (!trimmed) {
-      setError('Masukkan passcode terlebih dahulu')
+    if (!passcode) {
+      setError('Masukkan password terlebih dahulu')
       return
     }
 
     setSubmitting(true)
     setError(null)
     try {
-      await authLogin(trimmed)
+      await authLogin(passcode)
       onSuccess()
     } catch (err) {
       if (err instanceof ApiError) {
@@ -46,7 +45,7 @@ export function LockScreen({ onSuccess }: LockScreenProps) {
             CatatKeuangan
           </h1>
           <p className="mt-1 text-base text-zinc-400">
-            Masukkan passcode untuk membuka dompet
+            Masukkan password untuk membuka dompet
           </p>
         </div>
 
@@ -56,17 +55,16 @@ export function LockScreen({ onSuccess }: LockScreenProps) {
               htmlFor="passcode-input"
               className="mb-1.5 block text-sm font-medium text-zinc-300"
             >
-              Passcode
+              Password / Passcode
             </label>
             <input
               id="passcode-input"
               type="password"
-              inputMode="numeric"
               autoComplete="current-password"
               autoFocus
               value={passcode}
               onChange={(e) => setPasscode(e.target.value)}
-              placeholder="Masukkan passcode"
+              placeholder="Masukkan password"
               disabled={submitting}
               className="min-h-[48px] w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-base text-zinc-100 placeholder-zinc-500 focus:border-amber-400 focus:outline-none disabled:opacity-60"
             />

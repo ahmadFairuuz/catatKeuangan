@@ -1,11 +1,16 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import {
+  checkLoginRateLimit,
+  clearFailedLogins,
   clearSessionCookie,
   createSessionToken,
   getAuthConfig,
+  getClientIp,
   isAuthenticated,
+  recordFailedLogin,
   setSessionCookie,
-  verifyPasscode,
+  verifyConfiguredPasscode,
+  waitFailedLoginDelay,
 } from '../../../server/auth.js'
 
 function parseBodyObject(body: unknown): Record<string, unknown> {
@@ -49,9 +54,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(405).json({ error: 'Method not allowed' })
     }
 
-    let passcodeConfig: { passcode: string; secret: string }
+    const clientIp = getClientIp(req)
+    const rateLimit = checkLoginRateLimit(clientIp)
+    if (!rateLimit.allowed) {
+      res.setHeader('Retry-After', String(rateLimit.retryAfterSeconds))
+      return res.status(429).json({
+        error: `Terlalu banyak percobaan gagal. Coba lagi dalam ${Math.ceil(rateLimit.retryAfterSeconds / 60)} menit.`,
+      })
+    }
+
+    let authConfig
     try {
-      passcodeConfig = getAuthConfig()
+      authConfig = getAuthConfig()
     } catch {
       return res
         .status(500)
@@ -59,13 +73,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const body = parseBodyObject(req.body)
-    const input = typeof body.passcode === 'string' ? body.passcode.trim() : ''
+    const input = typeof body.passcode === 'string' ? body.passcode : ''
 
-    if (!input || !verifyPasscode(input, passcodeConfig.passcode)) {
-      return res.status(401).json({ error: 'Passcode salah' })
+    if (!verifyConfiguredPasscode(input, authConfig)) {
+      recordFailedLogin(clientIp)
+      await waitFailedLoginDelay()
+      return res.status(401).json({ error: 'Password salah' })
     }
 
-    const token = createSessionToken(passcodeConfig.secret)
+    clearFailedLogins(clientIp)
+    const token = createSessionToken(authConfig.secret)
     setSessionCookie(res, token)
     return res.status(200).json({ authenticated: true })
   }

@@ -45,8 +45,13 @@ Seluruh secret di bawah ini **wajib** hanya disimpan di `.env` lokal atau Enviro
 DATABASE_URL=postgresql://...
 GEMINI_API_KEY=AIza...
 GEMINI_MODEL=gemini-2.5-flash
-APP_PASSCODE=123456
+APP_PASSCODE_HASH=scrypt:...
 AUTH_SECRET=random-long-secret-string
+```
+
+Untuk membuat nilai `APP_PASSCODE_HASH` secara lokal tanpa menyimpan password asli, jalankan:
+```bash
+npm run hash-passcode
 ```
 
 ---
@@ -74,5 +79,5 @@ AUTH_SECRET=random-long-secret-string
 1. Buat project database gratis di **Neon** dan salin connection string ke `DATABASE_URL`.
 2. Buat API Key gratis di **Google AI Studio** untuk `GEMINI_API_KEY`.
 3. Import repository ini ke **Vercel** (Hobby / Free Tier).
-4. Tambahkan `DATABASE_URL`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `APP_PASSCODE`, dan `AUTH_SECRET` di **Vercel Project Settings -> Environment Variables**.
+4. Tambahkan `DATABASE_URL`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `APP_PASSCODE_HASH`, dan `AUTH_SECRET` di **Vercel Project Settings -> Environment Variables**.
 5. Deploy, lalu jalankan migrasi Drizzle ke Neon PostgreSQL dan buka URL app dari Safari (iOS) atau Chrome (Android) untuk *Add to Home Screen*.
