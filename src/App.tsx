@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AiCaptureBar } from './components/AiCaptureBar'
 import { AiReviewModal } from './components/AiReviewModal'
+import { DashboardSection } from './components/DashboardSection'
 import { HistorySection } from './components/HistorySection'
 import {
   HistoryIcon,
+  HomeIcon,
   LogOutIcon,
   PlusIcon,
   RefreshIcon,
@@ -37,12 +39,12 @@ import type {
 } from './types/finance'
 
 type AuthState = 'checking' | 'unauthenticated' | 'authenticated'
-type TabKey = 'wallets' | 'add' | 'history'
+type TabKey = 'dashboard' | 'wallets' | 'add' | 'history'
 
 export function App() {
   const [authState, setAuthState] = useState<AuthState>('checking')
   const [authCheckError, setAuthCheckError] = useState<string | null>(null)
-  const [activeTab, setActiveTab] = useState<TabKey>('wallets')
+  const [activeTab, setActiveTab] = useState<TabKey>('dashboard')
 
   const [wallets, setWallets] = useState<Wallet[]>([])
   const [totalBalance, setTotalBalance] = useState(0)
@@ -50,6 +52,13 @@ export function App() {
 
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [transactionsLoading, setTransactionsLoading] = useState(false)
+  const [dashboardMonth, setDashboardMonth] = useState(() =>
+    getCurrentYearMonth(),
+  )
+  const [dashboardTransactions, setDashboardTransactions] = useState<
+    Transaction[]
+  >([])
+  const [dashboardLoading, setDashboardLoading] = useState(false)
   const [pendingAiResult, setPendingAiResult] =
     useState<ParsedMediaResponse | null>(null)
 
@@ -64,6 +73,7 @@ export function App() {
   const [toast, setToast] = useState<string | null>(null)
   const toastTimerRef = useRef<number | null>(null)
   const txRequestIdRef = useRef(0)
+  const dashRequestIdRef = useRef(0)
 
   const showToast = useCallback((message: string) => {
     setToast(message)
@@ -92,6 +102,7 @@ export function App() {
         if (res.authenticated) {
           setWalletsLoading(true)
           setTransactionsLoading(true)
+          setDashboardLoading(true)
           setAuthState('authenticated')
         } else {
           setAuthState('unauthenticated')
@@ -202,13 +213,73 @@ export function App() {
       })
   }, [authState, filters, handleApiError])
 
+  const loadDashboardTransactions = useCallback(
+    async (month: string) => {
+      const reqId = ++dashRequestIdRef.current
+      setDashboardLoading(true)
+      try {
+        const res = await getTransactions({
+          month,
+          type: '',
+          category: '',
+          walletId: '',
+        })
+        if (reqId !== dashRequestIdRef.current) return
+        setDashboardTransactions(res.transactions)
+        setGlobalError(null)
+      } catch (err) {
+        if (reqId !== dashRequestIdRef.current) return
+        handleApiError(err, 'Gagal memuat ringkasan dashboard')
+      } finally {
+        if (reqId === dashRequestIdRef.current) {
+          setDashboardLoading(false)
+        }
+      }
+    },
+    [handleApiError],
+  )
+
+  useEffect(() => {
+    if (authState !== 'authenticated') return
+    const reqId = ++dashRequestIdRef.current
+    getTransactions({
+      month: dashboardMonth,
+      type: '',
+      category: '',
+      walletId: '',
+    })
+      .then((res) => {
+        if (reqId !== dashRequestIdRef.current) return
+        setDashboardTransactions(res.transactions)
+        setGlobalError(null)
+      })
+      .catch((err) => {
+        if (reqId !== dashRequestIdRef.current) return
+        handleApiError(err, 'Gagal memuat ringkasan dashboard')
+      })
+      .finally(() => {
+        if (reqId === dashRequestIdRef.current) {
+          setDashboardLoading(false)
+        }
+      })
+  }, [authState, dashboardMonth, handleApiError])
+
+  function handleChangeDashboardMonth(nextMonth: string) {
+    setDashboardLoading(true)
+    setDashboardMonth(nextMonth)
+  }
+
   function handleChangeFilters(nextFilters: TransactionFilters) {
     setTransactionsLoading(true)
     setFilters(nextFilters)
   }
 
   async function refreshAll() {
-    await Promise.all([loadWallets(), loadTransactions(filters)])
+    await Promise.all([
+      loadWallets(),
+      loadTransactions(filters),
+      loadDashboardTransactions(dashboardMonth),
+    ])
   }
 
   async function handleLogout() {
@@ -217,6 +288,7 @@ export function App() {
     } finally {
       setWallets([])
       setTransactions([])
+      setDashboardTransactions([])
       setTotalBalance(0)
       setPendingAiResult(null)
       setAuthState('unauthenticated')
@@ -291,6 +363,7 @@ export function App() {
             setAuthCheckError(null)
             setWalletsLoading(true)
             setTransactionsLoading(true)
+            setDashboardLoading(true)
             setAuthState('authenticated')
           }}
         />
@@ -312,6 +385,18 @@ export function App() {
             aria-label="Navigasi utama"
             className="hidden items-center gap-1 rounded-xl border border-zinc-800 bg-zinc-900 p-1 md:flex"
           >
+            <button
+              type="button"
+              onClick={() => setActiveTab('dashboard')}
+              className={`inline-flex min-h-[40px] items-center gap-2 rounded-lg px-3.5 py-1.5 text-sm font-medium transition ${
+                activeTab === 'dashboard'
+                  ? 'bg-amber-500 text-zinc-950'
+                  : 'text-zinc-300 hover:text-zinc-100'
+              }`}
+            >
+              <HomeIcon className="h-4 w-4" />
+              <span>Dashboard</span>
+            </button>
             <button
               type="button"
               onClick={() => setActiveTab('wallets')}
@@ -397,6 +482,21 @@ export function App() {
           </div>
         )}
 
+        {activeTab === 'dashboard' && (
+          <DashboardSection
+            wallets={wallets}
+            totalBalance={totalBalance}
+            month={dashboardMonth}
+            transactions={dashboardTransactions}
+            loading={walletsLoading || dashboardLoading}
+            onChangeMonth={handleChangeDashboardMonth}
+            onParsedAi={(res) => setPendingAiResult(res)}
+            onUnauthorized={() => setAuthState('unauthenticated')}
+            onGoToWallets={() => setActiveTab('wallets')}
+            onGoToHistory={() => setActiveTab('history')}
+          />
+        )}
+
         {activeTab === 'wallets' && (
           <div className="space-y-4">
             <AiCaptureBar
@@ -453,7 +553,17 @@ export function App() {
         aria-label="Navigasi mobile"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-zinc-800 bg-zinc-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
       >
-        <div className="grid grid-cols-3">
+        <div className="grid grid-cols-4">
+          <button
+            type="button"
+            onClick={() => setActiveTab('dashboard')}
+            className={`flex min-h-[56px] flex-col items-center justify-center gap-1 text-xs font-medium transition ${
+              activeTab === 'dashboard' ? 'text-amber-400' : 'text-zinc-400'
+            }`}
+          >
+            <HomeIcon className="h-5 w-5" />
+            <span>Dashboard</span>
+          </button>
           <button
             type="button"
             onClick={() => setActiveTab('wallets')}

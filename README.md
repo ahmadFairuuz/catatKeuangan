@@ -10,10 +10,10 @@ Aplikasi pencatat keuangan pribadi berbasis **Progressive Web App (PWA)** dengan
 - **Single-User Lock & Cloud Sync:** Proteksi passcode/PIN di sisi server agar saldo dan transaksi aman serta langsung tersinkron lintas perangkat lewat Neon PostgreSQL.
 - **PWA Penuh:** Bisa di-install ke Home Screen iOS & Android (`standalone` mode).
 - **Multi-Dompet & Transaksi CRUD:** Pisah saldo *Tunai*, *Bank*, dan *E-Wallet* dengan tipe `expense`, `income`, dan `transfer` antar-dompet.
-- **AI Receipt Scanner:** Foto struk lewat kamera belakang/galeri, kompresi gambar client-side (`max 1024px`, JPEG `0.8`), lalu ekstrak merchant, nominal, kategori, dan tanggal via Gemini API.
+- **AI Receipt Scanner:** Foto struk lewat kamera belakang/galeri, kompresi gambar client-side (`max 1024px`, JPEG `0.8`), lalu ekstrak merchant, nominal total, pecahan item struk, kategori, dan tanggal via Gemini API.
 - **AI Voice Expense Logger:** Rekam suara lintas OS (`audio/webm` di Android/Chrome & `audio/mp4`/`m4a` di iOS/Safari) dengan parsing multi-transaksi sekaligus dan dukungan slang Rupiah (`rb`, `k`, `goceng`, `ceban`, `gopek`).
-- **Editable Review Modal:** Review, edit, pilih dompet, atau hapus item hasil parsing AI sebelum disimpan permanen ke database.
-- **Dashboard & Riwayat:** Ringkasan total saldo, saldo per dompet, pemasukan vs pengeluaran bulanan, grafik pengeluaran per kategori, dan filter riwayat transaksi.
+- **Editable Review Modal & Dropdown Rincian:** Review, edit, pilih dompet, atau edit pecahan item struk sebelum disimpan permanen ke database, lengkap dengan dropdown rincian item di halaman Riwayat.
+- **Dashboard & Riwayat:** Ringkasan total saldo, saldo per dompet, pemasukan vs pengeluaran bulanan, grafik donat/batang pengeluaran per kategori (Recharts), dan filter riwayat transaksi.
 
 ### Phase 2 — Enhancement (Roadmap)
 - **Daily Safe-to-Spend ("Jatah Aman Harian")**
@@ -44,7 +44,9 @@ Seluruh secret di bawah ini **wajib** hanya disimpan di `.env` lokal atau Enviro
 ```env
 DATABASE_URL=postgresql://...
 GEMINI_API_KEY=AIza...
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-3.8-flash
+# Opsional: daftar model cadangan dipisah koma jika model utama sedang high demand / limit
+GEMINI_FALLBACK_MODELS=gemini-3.5-flash-lite,gemini-3.6-flash,gemini-4-hydrogen
 APP_PASSCODE_HASH=scrypt:...
 AUTH_SECRET=random-long-secret-string
 ```
@@ -62,11 +64,15 @@ npm run hash-passcode
    ```bash
    npm install
    ```
-2. Jalankan development server (saat sudah ada API serverless, bisa jalankan via Vercel CLI `vercel dev` agar `/api/v1/*` ikut berjalan lokal):
+2. Sinkronkan schema Drizzle ke Neon PostgreSQL:
    ```bash
-   npm run dev
+   npx drizzle-kit push
    ```
-3. Build production & cek lint:
+3. Jalankan server lokal (gunakan Vercel CLI agar `/api/v1/*` ikut berjalan bareng Vite):
+   ```bash
+   npx vercel dev
+   ```
+4. Build production & cek lint:
    ```bash
    npm run build
    npm run lint
@@ -76,8 +82,10 @@ npm run hash-passcode
 ---
 
 ## Deploy Gratis (Vercel + Neon PostgreSQL)
-1. Buat project database gratis di **Neon** dan salin connection string ke `DATABASE_URL`.
+1. Buat project database gratis di **Neon** dan salin connection string (pooled) ke `DATABASE_URL`.
 2. Buat API Key gratis di **Google AI Studio** untuk `GEMINI_API_KEY`.
 3. Import repository ini ke **Vercel** (Hobby / Free Tier).
-4. Tambahkan `DATABASE_URL`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `APP_PASSCODE_HASH`, dan `AUTH_SECRET` di **Vercel Project Settings -> Environment Variables**.
-5. Deploy, lalu jalankan migrasi Drizzle ke Neon PostgreSQL dan buka URL app dari Safari (iOS) atau Chrome (Android) untuk *Add to Home Screen*.
+4. Tambahkan `DATABASE_URL`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `APP_PASSCODE_HASH`, dan `AUTH_SECRET` (serta opsional `GEMINI_FALLBACK_MODELS`) di **Vercel Project Settings -> Environment Variables**.
+5. Jalankan `npx drizzle-kit push` dari lokal setiap ada perubahan di `db/schema.ts`, lalu deploy / `git push` ke GitHub.
+6. Verifikasi koneksi database production di `https://<domain-vercel>/api/v1/health` (harus mengembalikan `{"ok":true,"db":"connected"}`).
+7. Buka URL app dari **Safari (iOS)** -> Share -> *Add to Home Screen*, atau **Chrome (Android)** -> Menu -> *Install App* untuk mode PWA `standalone`.

@@ -21,14 +21,14 @@
 - [x] Editable Review Before Save Modal & Dropdown Rincian Riwayat (edit transaksi & pecahan item struk, pilih dompet, tombol **Simpan Semua**, serta dropdown rincian item di halaman Riwayat)
 
 ## Phase 4: Dashboard Ringkasan & Mobile-First Polish (MVP UI)
-- [ ] Dashboard utama: Total Saldo keseluruhan, rincian saldo per dompet, Total Pemasukan vs Pengeluaran bulan berjalan
-- [ ] Grafik donat/batang persentase pengeluaran per kategori (Recharts) + daftar transaksi terbaru
-- [ ] Polish desain mobile-first (`360px+`, touch target `44px`, font `16px+`) & finalisasi konfirmasi taste guardrails
+- [x] Dashboard utama: Total Saldo keseluruhan, rincian saldo per dompet, Total Pemasukan vs Pengeluaran bulan berjalan
+- [x] Grafik donat/batang persentase pengeluaran per kategori (Recharts) + daftar transaksi terbaru
+- [x] Polish desain mobile-first (`360px+`, touch target `44px`, font `16px+`) & finalisasi konfirmasi taste guardrails
 
 ## Phase 5: Testing & Deploy MVP
 - [ ] Test end-to-end di iOS Safari (Add to Home Screen, kamera struk, rekam suara `mp4`/`m4a`) & Android Chrome (PWA install, kamera struk, rekam suara `webm`)
 - [ ] Verifikasi sinkronisasi real-time antar perangkat via Neon PostgreSQL di production Vercel
-- [ ] Update catatan penggunaan & konfigurasi production jika ada penyesuaian env/deploy
+- [x] Update catatan penggunaan & konfigurasi production jika ada penyesuaian env/deploy
 
 ## Phase 6: Enhancement Features (Post-MVP)
 - [ ] Daily Safe-to-Spend ("Jatah Aman Harian") + tabel `budgets` & `recurring_bills`
