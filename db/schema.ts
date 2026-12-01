@@ -69,6 +69,13 @@ export const transactions = pgTable(
   ],
 )
 
+export const loginAttempts = pgTable('login_attempts', {
+  ip: text('ip').primaryKey(),
+  count: integer('count').notNull().default(0),
+  resetAt: timestamp('reset_at', { withTimezone: true }).notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+})
+
 export type Wallet = typeof wallets.$inferSelect
 export type NewWallet = typeof wallets.$inferInsert
 export type Transaction = typeof transactions.$inferSelect

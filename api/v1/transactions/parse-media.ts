@@ -1,4 +1,9 @@
-import { isAuthenticatedRequest } from '../../../server/auth.js'
+import {
+  checkAiParseRateLimit,
+  getRequestClientIp,
+  isAuthenticatedRequest,
+  isSameOriginRequest,
+} from '../../../server/auth.js'
 import {
   MAX_MEDIA_BYTES,
   normalizeMediaMimeType,
@@ -41,8 +46,28 @@ function isUploadedBlob(value: unknown): value is UploadedBlobLike {
 }
 
 export async function POST(request: Request): Promise<Response> {
+  if (!isSameOriginRequest(request)) {
+    return jsonResponse({ error: 'Permintaan lintas origin ditolak' }, 403)
+  }
+
   if (!isAuthenticatedRequest(request)) {
     return jsonResponse({ error: 'Unauthorized' }, 401)
+  }
+
+  const rateLimit = checkAiParseRateLimit(getRequestClientIp(request))
+  if (!rateLimit.allowed) {
+    return new Response(
+      JSON.stringify({
+        error: `Terlalu banyak permintaan AI. Tunggu ${rateLimit.retryAfterSeconds} detik lagi.`,
+      }),
+      {
+        status: 429,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Retry-After': String(rateLimit.retryAfterSeconds),
+        },
+      },
+    )
   }
 
   const contentType = request.headers.get('content-type') ?? ''
@@ -120,8 +145,16 @@ export async function POST(request: Request): Promise<Response> {
 
     return jsonResponse(result, 200)
   } catch (err) {
-    const message =
-      err instanceof Error ? err.message : 'Gagal memproses media'
-    return jsonResponse({ error: message }, 502)
+    console.error('[api/v1/transactions/parse-media]', err)
+    const rawMsg = err instanceof Error ? err.message : ''
+    const isSafeUserMsg =
+      rawMsg.includes('Batas pemakaian Gemini API') ||
+      rawMsg.includes('melebihi batas waktu') ||
+      rawMsg.includes('Format output AI tidak valid') ||
+      rawMsg.includes('tidak mengembalikan hasil')
+    const publicMessage = isSafeUserMsg
+      ? rawMsg
+      : 'Gagal memproses media, silakan coba beberapa saat lagi.'
+    return jsonResponse({ error: publicMessage }, 502)
   }
 }

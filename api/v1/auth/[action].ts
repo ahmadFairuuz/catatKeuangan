@@ -1,15 +1,16 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import {
-  checkLoginRateLimit,
-  clearFailedLogins,
+  checkLoginRateLimitPersistent,
+  clearFailedLoginsPersistent,
   clearSessionCookie,
   createSessionToken,
   getAuthConfig,
   getClientIp,
   isAuthenticated,
-  recordFailedLogin,
+  recordFailedLoginPersistent,
   setSessionCookie,
   verifyConfiguredPasscode,
+  verifySameOrigin,
   waitFailedLoginDelay,
 } from '../../../server/auth.js'
 
@@ -45,6 +46,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (req.method !== 'POST') {
       return res.status(405).json({ error: 'Method not allowed' })
     }
+    if (!verifySameOrigin(req, res)) return
     clearSessionCookie(res)
     return res.status(200).json({ authenticated: false })
   }
@@ -53,9 +55,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (req.method !== 'POST') {
       return res.status(405).json({ error: 'Method not allowed' })
     }
+    if (!verifySameOrigin(req, res)) return
 
     const clientIp = getClientIp(req)
-    const rateLimit = checkLoginRateLimit(clientIp)
+    const rateLimit = await checkLoginRateLimitPersistent(clientIp)
     if (!rateLimit.allowed) {
       res.setHeader('Retry-After', String(rateLimit.retryAfterSeconds))
       return res.status(429).json({
@@ -76,12 +79,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const input = typeof body.passcode === 'string' ? body.passcode : ''
 
     if (!verifyConfiguredPasscode(input, authConfig)) {
-      recordFailedLogin(clientIp)
+      await recordFailedLoginPersistent(clientIp)
       await waitFailedLoginDelay()
       return res.status(401).json({ error: 'Password salah' })
     }
 
-    clearFailedLogins(clientIp)
+    await clearFailedLoginsPersistent(clientIp)
     const token = createSessionToken(authConfig.secret)
     setSessionCookie(res, token)
     return res.status(200).json({ authenticated: true })

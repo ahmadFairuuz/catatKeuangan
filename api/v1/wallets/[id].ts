@@ -69,7 +69,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     return res.status(405).json({ error: 'Method not allowed' })
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Internal server error'
-    return res.status(500).json({ error: message })
+    console.error('[api/v1/wallets/[id]]', err)
+    return res.status(500).json({ error: 'Terjadi kesalahan pada server' })
   }
 }

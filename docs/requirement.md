@@ -29,7 +29,7 @@ Aplikasi mengintegrasikan **Google Gemini API (Multimodal)** melalui backend unt
   1. `expense` (Pengeluaran — mengurangi saldo dompet sumber)
   2. `income` (Pemasukan — menambah saldo dompet tujuan)
   3. `transfer` (Pindah saldo antar-dompet dari `walletId` ke `destinationWalletId` tanpa memengaruhi laporan total pemasukan/pengeluaran bulanan)
-- **Kategori Standar:** `Makan & Minum`, `Transportasi`, `Belanja Harian`, `Tagihan & Kos`, `Hiburan`, `Kesehatan`, `Gaji`, `Bonus`, `Transfer`, `Lainnya`.
+- **Kategori Standar:** `Makan & Minum`, `Transportasi`, `Belanja Harian`, `Tagihan & Kos`, `Hiburan`, `Kesehatan`, `Ganti Mamah`, `Gaji`, `Bonus`, `Dari Bu Negara`, `Transfer`, `Lainnya`.
 - **CRUD Lengkap:** Create, Read, Update, dan Delete transaksi beserta manajemen daftar dompet.
 
 ### 3.3 AI Receipt Scanner (Scan Struk Belanja)
@@ -99,8 +99,10 @@ type TransactionCategory =
   | "Tagihan & Kos"
   | "Hiburan"
   | "Kesehatan"
+  | "Ganti Mamah"
   | "Gaji"
   | "Bonus"
+  | "Dari Bu Negara"
   | "Transfer"
   | "Lainnya";
 
