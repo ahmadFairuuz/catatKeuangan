@@ -159,7 +159,7 @@ export function DashboardSection({
   )
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 sm:space-y-4">
       <AiCaptureBar
         disabled={wallets.length === 0}
         onParsed={onParsedAi}
@@ -167,13 +167,13 @@ export function DashboardSection({
         onUnauthorized={onUnauthorized}
       />
 
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-900 p-4 sm:p-5">
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <section className="rounded-2xl border border-zinc-800 bg-zinc-900 p-3.5 sm:p-5">
+        <div className="mb-3 flex flex-col gap-2.5 sm:mb-4 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
           <div>
-            <h1 className="text-lg font-semibold text-zinc-100">
+            <h1 className="text-base font-semibold text-zinc-100 sm:text-lg">
               Ringkasan Keuangan
             </h1>
-            <p className="text-sm text-zinc-400">
+            <p className="text-xs text-zinc-400 sm:text-sm">
               Periode bulan berjalan dan saldo seluruh dompet
             </p>
           </div>
@@ -184,52 +184,52 @@ export function DashboardSection({
             onChange={(e) => {
               if (e.target.value) onChangeMonth(e.target.value)
             }}
-            className="min-h-[44px] rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-base text-zinc-100 focus:border-amber-400 focus:outline-none sm:w-48"
+            className="min-h-[42px] w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-base text-zinc-100 focus:border-amber-400 focus:outline-none sm:min-h-[44px] sm:w-48"
           />
         </div>
 
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-          <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4">
-            <p className="text-sm text-zinc-400">Total Saldo Keseluruhan</p>
-            <p className="mt-1 text-2xl font-semibold text-amber-400 tabular-nums">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-3">
+          <div className="col-span-2 rounded-2xl border border-zinc-800 bg-zinc-950 p-3 sm:p-4 md:col-span-1">
+            <p className="text-xs text-zinc-400 sm:text-sm">Total Saldo Keseluruhan</p>
+            <p className="mt-0.5 text-xl font-semibold text-amber-400 tabular-nums sm:mt-1 sm:text-2xl">
               {loading ? '...' : formatRupiah(totalBalance)}
             </p>
-            <p className="mt-1 text-xs text-zinc-500">
+            <p className="mt-0.5 text-xs text-zinc-500 sm:mt-1">
               {wallets.length} dompet terdaftar
             </p>
           </div>
 
-          <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4">
-            <p className="text-sm text-zinc-400">Pemasukan Bulan Ini</p>
-            <p className="mt-1 text-2xl font-semibold text-amber-400 tabular-nums">
+          <div className="min-w-0 rounded-2xl border border-zinc-800 bg-zinc-950 p-3 sm:p-4">
+            <p className="text-xs text-zinc-400 sm:text-sm">Pemasukan</p>
+            <p className="mt-0.5 truncate text-base font-semibold text-amber-400 tabular-nums sm:mt-1 sm:text-2xl">
               {loading ? '...' : formatRupiah(summary.totalIncome)}
             </p>
-            <p className="mt-1 text-xs text-zinc-500">
+            <p className="mt-0.5 hidden text-xs text-zinc-500 sm:mt-1 sm:block">
               Tidak termasuk transfer
             </p>
           </div>
 
-          <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4">
-            <p className="text-sm text-zinc-400">Pengeluaran Bulan Ini</p>
-            <p className="mt-1 text-2xl font-semibold text-amber-400 tabular-nums">
+          <div className="min-w-0 rounded-2xl border border-zinc-800 bg-zinc-950 p-3 sm:p-4">
+            <p className="text-xs text-zinc-400 sm:text-sm">Pengeluaran</p>
+            <p className="mt-0.5 truncate text-base font-semibold text-amber-400 tabular-nums sm:mt-1 sm:text-2xl">
               {loading ? '...' : formatRupiah(summary.totalExpense)}
             </p>
-            <p className="mt-1 text-xs text-zinc-500 tabular-nums">
+            <p className="mt-0.5 truncate text-xs text-zinc-500 tabular-nums sm:mt-1">
               Selisih: {formatRupiah(summary.netCashflow)}
             </p>
           </div>
         </div>
       </section>
 
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-900 p-4 sm:p-5">
+      <section className="rounded-2xl border border-zinc-800 bg-zinc-900 p-3.5 sm:p-5">
         <div className="mb-3 flex items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-zinc-100">
+          <h2 className="text-sm font-semibold text-zinc-100 sm:text-base">
             Rincian Saldo per Dompet
           </h2>
           <button
             type="button"
             onClick={onGoToWallets}
-            className="min-h-[40px] rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm font-medium text-zinc-200 transition hover:border-zinc-600"
+            className="min-h-[38px] rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-600 sm:min-h-[40px] sm:text-sm"
           >
             Kelola Dompet
           </button>
@@ -240,13 +240,13 @@ export function DashboardSection({
             Belum ada dompet. Buat dompet terlebih dahulu di tab Dompet.
           </p>
         ) : (
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <div className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3">
             {wallets.map((w) => (
               <div
                 key={w.id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-3"
+                className="flex min-w-0 flex-col items-start justify-between gap-1 rounded-xl border border-zinc-800 bg-zinc-950 p-3 sm:flex-row sm:items-center sm:gap-3 sm:px-3.5 sm:py-3"
               >
-                <div className="min-w-0">
+                <div className="min-w-0 max-w-full">
                   <p className="truncate text-sm font-medium text-zinc-100">
                     {w.name}
                   </p>
@@ -254,7 +254,7 @@ export function DashboardSection({
                     {WALLET_TYPE_LABELS[w.type]}
                   </p>
                 </div>
-                <p className="shrink-0 text-base font-semibold text-amber-400 tabular-nums">
+                <p className="max-w-full truncate text-sm font-semibold text-amber-400 tabular-nums sm:shrink-0 sm:text-base">
                   {formatRupiah(w.currentBalance)}
                 </p>
               </div>
@@ -263,7 +263,7 @@ export function DashboardSection({
         )}
       </section>
 
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-900 p-4 sm:p-5">
+      <section className="rounded-2xl border border-zinc-800 bg-zinc-900 p-3.5 sm:p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold text-zinc-100">
@@ -399,7 +399,7 @@ export function DashboardSection({
         )}
       </section>
 
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-900 p-4 sm:p-5">
+      <section className="rounded-2xl border border-zinc-800 bg-zinc-900 p-3.5 sm:p-5">
         <div className="mb-3 flex items-center justify-between gap-2">
           <h2 className="text-base font-semibold text-zinc-100">
             Transaksi Terbaru

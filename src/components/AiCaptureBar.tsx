@@ -267,8 +267,8 @@ export function AiCaptureBar({
   const isBusy = status === 'compressing' || status === 'uploading'
 
   return (
-    <div className="rounded-2xl border border-zinc-800 bg-zinc-900 p-4 sm:p-5">
-      <div className="mb-3 flex items-start justify-between gap-3">
+    <div className="rounded-2xl border border-zinc-800 bg-zinc-900 p-3 sm:p-5">
+      <div className="mb-2.5 flex items-start justify-between gap-3 sm:mb-3">
         <div>
           <div className="flex items-center gap-2 text-amber-400">
             <SparklesIcon className="h-4 w-4" />
@@ -276,7 +276,7 @@ export function AiCaptureBar({
               Catat Cepat dengan AI
             </span>
           </div>
-          <p className="mt-0.5 text-sm text-zinc-400">
+          <p className="mt-0.5 hidden text-sm text-zinc-400 sm:block">
             Scan struk belanja atau ucapkan pengeluaran sekaligus, lalu review sebelum disimpan.
           </p>
         </div>
@@ -347,35 +347,38 @@ export function AiCaptureBar({
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+        <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
           <button
             type="button"
             onClick={() => cameraInputRef.current?.click()}
             disabled={isBusy}
-            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-2.5 text-base font-medium text-zinc-100 transition hover:border-amber-500/60 hover:text-amber-300 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-xl border border-zinc-700 bg-zinc-950 px-2 py-2 text-xs font-medium text-zinc-100 transition hover:border-amber-500/60 hover:text-amber-300 disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-[48px] sm:flex-row sm:gap-2 sm:px-4 sm:py-2.5 sm:text-base"
           >
-            <CameraIcon className="h-5 w-5 text-amber-400" />
-            <span>Scan Struk</span>
+            <CameraIcon className="h-4 w-4 text-amber-400 sm:h-5 sm:w-5" />
+            <span className="sm:hidden">Struk</span>
+            <span className="hidden sm:inline">Scan Struk</span>
           </button>
 
           <button
             type="button"
             onClick={() => galleryInputRef.current?.click()}
             disabled={isBusy}
-            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-2.5 text-base font-medium text-zinc-100 transition hover:border-amber-500/60 hover:text-amber-300 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-xl border border-zinc-700 bg-zinc-950 px-2 py-2 text-xs font-medium text-zinc-100 transition hover:border-amber-500/60 hover:text-amber-300 disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-[48px] sm:flex-row sm:gap-2 sm:px-4 sm:py-2.5 sm:text-base"
           >
-            <ImageIcon className="h-5 w-5 text-amber-400" />
-            <span>Pilih Galeri</span>
+            <ImageIcon className="h-4 w-4 text-amber-400 sm:h-5 sm:w-5" />
+            <span className="sm:hidden">Galeri</span>
+            <span className="hidden sm:inline">Pilih Galeri</span>
           </button>
 
           <button
             type="button"
             onClick={() => void startVoiceRecording()}
             disabled={isBusy}
-            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-base font-semibold text-zinc-950 transition hover:bg-amber-400 active:bg-amber-600 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-xl bg-amber-500 px-2 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-amber-400 active:bg-amber-600 disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-[48px] sm:flex-row sm:gap-2 sm:px-4 sm:py-2.5 sm:text-base"
           >
-            <MicIcon className="h-5 w-5" />
-            <span>Rekam Suara</span>
+            <MicIcon className="h-4 w-4 sm:h-5 sm:w-5" />
+            <span className="sm:hidden">Suara</span>
+            <span className="hidden sm:inline">Rekam Suara</span>
           </button>
         </div>
       )}

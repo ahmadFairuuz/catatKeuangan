@@ -24,8 +24,10 @@ export const TRANSACTION_CATEGORIES = [
   'Tagihan & Kos',
   'Hiburan',
   'Kesehatan',
+  'Ganti Mamah',
   'Gaji',
   'Bonus',
+  'Dari Bu Negara',
   'Transfer',
   'Lainnya',
 ] as const

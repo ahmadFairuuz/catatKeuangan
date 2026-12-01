@@ -70,20 +70,26 @@ export function App() {
   }))
 
   const [globalError, setGlobalError] = useState<string | null>(null)
-  const [toast, setToast] = useState<string | null>(null)
+  const [toast, setToast] = useState<{
+    message: string
+    showHistoryAction?: boolean
+  } | null>(null)
   const toastTimerRef = useRef<number | null>(null)
   const txRequestIdRef = useRef(0)
   const dashRequestIdRef = useRef(0)
 
-  const showToast = useCallback((message: string) => {
-    setToast(message)
-    if (toastTimerRef.current !== null) {
-      window.clearTimeout(toastTimerRef.current)
-    }
-    toastTimerRef.current = window.setTimeout(() => {
-      setToast(null)
-    }, 3500)
-  }, [])
+  const showToast = useCallback(
+    (message: string, options?: { showHistoryAction?: boolean }) => {
+      setToast({ message, showHistoryAction: options?.showHistoryAction })
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current)
+      }
+      toastTimerRef.current = window.setTimeout(() => {
+        setToast(null)
+      }, 4000)
+    },
+    [],
+  )
 
   useEffect(() => {
     return () => {
@@ -316,7 +322,9 @@ export function App() {
   async function handleCreateTransaction(payload: TransactionPayload) {
     await createTransaction(payload)
     await refreshAll()
-    showToast('Transaksi berhasil disimpan')
+    showToast('Transaksi disimpan. Siap catat lagi!', {
+      showHistoryAction: true,
+    })
   }
 
   async function handleUpdateTransaction(
@@ -338,8 +346,9 @@ export function App() {
     await createTransactionsBatch(payloads)
     setPendingAiResult(null)
     await refreshAll()
-    setActiveTab('history')
-    showToast(`${payloads.length} transaksi AI berhasil disimpan`)
+    showToast(`${payloads.length} transaksi AI berhasil disimpan`, {
+      showHistoryAction: true,
+    })
   }
 
   if (authState === 'checking') {
@@ -374,9 +383,9 @@ export function App() {
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100">
       <header className="sticky top-0 z-30 border-b border-zinc-800 bg-zinc-950/90 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-3 py-2 sm:px-4 sm:py-3">
           <div className="flex items-center gap-3">
-            <span className="text-lg font-semibold tracking-tight text-zinc-100">
+            <span className="text-base font-semibold tracking-tight text-zinc-100 sm:text-lg">
               CatatKeuangan
             </span>
           </div>
@@ -456,20 +465,32 @@ export function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 pt-5 pb-24 md:pb-10">
+      <main className="mx-auto max-w-5xl px-3 pt-3 pb-24 sm:px-4 sm:pt-5 md:pb-10">
         {toast && (
           <div
             role="status"
-            className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/15 px-4 py-3 text-sm font-medium text-amber-300"
+            className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3.5 py-2.5 text-sm font-medium text-amber-300 sm:mb-4 sm:px-4 sm:py-3"
           >
-            {toast}
+            <span>{toast.message}</span>
+            {toast.showHistoryAction && activeTab !== 'history' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('history')
+                  setToast(null)
+                }}
+                className="shrink-0 rounded-lg border border-amber-400/40 bg-amber-500/20 px-2.5 py-1 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/30"
+              >
+                Lihat Riwayat
+              </button>
+            )}
           </div>
         )}
 
         {globalError && (
           <div
             role="alert"
-            className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300"
+            className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-sm text-red-300 sm:mb-4 sm:px-4 sm:py-3"
           >
             <span>{globalError}</span>
             <button
@@ -498,33 +519,26 @@ export function App() {
         )}
 
         {activeTab === 'wallets' && (
-          <div className="space-y-4">
-            <AiCaptureBar
-              disabled={wallets.length === 0}
-              onParsed={(res) => setPendingAiResult(res)}
-              onUnauthorized={() => setAuthState('unauthenticated')}
-            />
-            <WalletSection
-              wallets={wallets}
-              totalBalance={totalBalance}
-              loading={walletsLoading}
-              onCreateWallet={handleCreateWallet}
-              onUpdateWallet={handleUpdateWallet}
-              onDeleteWallet={handleDeleteWallet}
-            />
-          </div>
+          <WalletSection
+            wallets={wallets}
+            totalBalance={totalBalance}
+            loading={walletsLoading}
+            onCreateWallet={handleCreateWallet}
+            onUpdateWallet={handleUpdateWallet}
+            onDeleteWallet={handleDeleteWallet}
+          />
         )}
 
         {activeTab === 'add' && (
-          <div className="mx-auto max-w-2xl space-y-4">
+          <div className="mx-auto max-w-2xl space-y-3 sm:space-y-4">
             <AiCaptureBar
               disabled={wallets.length === 0}
               onParsed={(res) => setPendingAiResult(res)}
               onNeedWallet={() => setActiveTab('wallets')}
               onUnauthorized={() => setAuthState('unauthenticated')}
             />
-            <section className="rounded-2xl border border-zinc-800 bg-zinc-900 p-5">
-              <h1 className="mb-4 text-lg font-semibold text-zinc-100">
+            <section className="rounded-2xl border border-zinc-800 bg-zinc-900 p-3.5 sm:p-5">
+              <h1 className="mb-3 text-base font-semibold text-zinc-100 sm:mb-4 sm:text-lg">
                 Catat Transaksi Manual
               </h1>
               <TransactionForm

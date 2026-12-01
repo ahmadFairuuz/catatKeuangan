@@ -81,11 +81,7 @@ export function TransactionForm({
     setType(nextType)
     setError(null)
     if (nextType === 'expense') {
-      if (
-        category === 'Gaji' ||
-        category === 'Bonus' ||
-        category === 'Transfer'
-      ) {
+      if (!EXPENSE_CATEGORIES.includes(category)) {
         setCategory('Makan & Minum')
       }
     } else if (nextType === 'income') {
@@ -206,7 +202,7 @@ export function TransactionForm({
   const destinationOptions = wallets.filter((w) => w.id !== effectiveWalletId)
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
       <div>
         <span className="mb-1.5 block text-sm font-medium text-zinc-300">
           Jenis Transaksi
@@ -220,7 +216,7 @@ export function TransactionForm({
                 type="button"
                 onClick={() => handleTypeChange(txType)}
                 disabled={submitting}
-                className={`min-h-[44px] rounded-xl border px-2 py-2 text-base font-medium transition ${
+                className={`min-h-[42px] rounded-xl border px-2 py-2 text-sm font-medium transition sm:min-h-[44px] sm:text-base ${
                   active
                     ? 'border-amber-500 bg-amber-500/15 text-amber-400'
                     : 'border-zinc-700 bg-zinc-950 text-zinc-300 hover:border-zinc-600'
@@ -291,116 +287,159 @@ export function TransactionForm({
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div>
-          <label
-            htmlFor="tx-wallet"
-            className="mb-1.5 block text-sm font-medium text-zinc-300"
-          >
-            {type === 'income' ? 'Masuk ke Dompet' : 'Dari Dompet'}
-          </label>
-          <select
-            id="tx-wallet"
-            value={effectiveWalletId}
-            onChange={(e) => handleSourceWalletChange(e.target.value)}
-            disabled={submitting}
-            className="min-h-[44px] w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2 text-base text-zinc-100 focus:border-amber-400 focus:outline-none"
-          >
-            {wallets.map((w) => (
-              <option key={w.id} value={w.id}>
-                {w.name} ({formatRupiah(w.currentBalance)})
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {type === 'transfer' ? (
-          <div>
-            <label
-              htmlFor="tx-destination-wallet"
-              className="mb-1.5 block text-sm font-medium text-zinc-300"
-            >
-              Ke Dompet Tujuan
-            </label>
-            <select
-              id="tx-destination-wallet"
-              value={effectiveDestinationWalletId}
-              onChange={(e) => setDestinationWalletId(e.target.value)}
-              disabled={submitting || destinationOptions.length === 0}
-              className="min-h-[44px] w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2 text-base text-zinc-100 focus:border-amber-400 focus:outline-none disabled:opacity-60"
-            >
-              {destinationOptions.length === 0 ? (
-                <option value="">Tidak ada dompet lain</option>
-              ) : (
-                destinationOptions.map((w) => (
+      {type === 'transfer' ? (
+        <>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+            <div className="min-w-0">
+              <label
+                htmlFor="tx-wallet"
+                className="mb-1.5 block text-sm font-medium text-zinc-300"
+              >
+                Dari Dompet
+              </label>
+              <select
+                id="tx-wallet"
+                value={effectiveWalletId}
+                onChange={(e) => handleSourceWalletChange(e.target.value)}
+                disabled={submitting}
+                className="min-h-[44px] w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-base text-zinc-100 focus:border-amber-400 focus:outline-none"
+              >
+                {wallets.map((w) => (
                   <option key={w.id} value={w.id}>
                     {w.name} ({formatRupiah(w.currentBalance)})
                   </option>
-                ))
-              )}
-            </select>
+                ))}
+              </select>
+            </div>
+
+            <div className="min-w-0">
+              <label
+                htmlFor="tx-destination-wallet"
+                className="mb-1.5 block text-sm font-medium text-zinc-300"
+              >
+                Ke Dompet Tujuan
+              </label>
+              <select
+                id="tx-destination-wallet"
+                value={effectiveDestinationWalletId}
+                onChange={(e) => setDestinationWalletId(e.target.value)}
+                disabled={submitting || destinationOptions.length === 0}
+                className="min-h-[44px] w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-base text-zinc-100 focus:border-amber-400 focus:outline-none disabled:opacity-60"
+              >
+                {destinationOptions.length === 0 ? (
+                  <option value="">Tidak ada dompet lain</option>
+                ) : (
+                  destinationOptions.map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {w.name} ({formatRupiah(w.currentBalance)})
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
           </div>
-        ) : (
+
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
+            <div className="min-w-0">
+              <label
+                htmlFor="tx-date"
+                className="mb-1.5 block text-sm font-medium text-zinc-300"
+              >
+                Tanggal
+              </label>
+              <input
+                id="tx-date"
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                disabled={submitting}
+                className="min-h-[44px] w-full min-w-0 rounded-xl border border-zinc-700 bg-zinc-950 px-2.5 py-2 text-base text-zinc-100 focus:border-amber-400 focus:outline-none sm:px-3.5"
+              />
+            </div>
+
+            <div className="min-w-0">
+              <label
+                htmlFor="tx-category-transfer"
+                className="mb-1.5 block text-sm font-medium text-zinc-300"
+              >
+                Kategori
+              </label>
+              <input
+                id="tx-category-transfer"
+                type="text"
+                value="Transfer"
+                disabled
+                className="min-h-[44px] w-full min-w-0 rounded-xl border border-zinc-800 bg-zinc-950/60 px-3 py-2 text-base text-zinc-400"
+              />
+            </div>
+          </div>
+        </>
+      ) : (
+        <>
           <div>
             <label
-              htmlFor="tx-category"
+              htmlFor="tx-wallet"
               className="mb-1.5 block text-sm font-medium text-zinc-300"
             >
-              Kategori
+              {type === 'income' ? 'Masuk ke Dompet' : 'Dari Dompet'}
             </label>
             <select
-              id="tx-category"
-              value={category}
-              onChange={(e) => setCategory(e.target.value as TransactionCategory)}
+              id="tx-wallet"
+              value={effectiveWalletId}
+              onChange={(e) => handleSourceWalletChange(e.target.value)}
               disabled={submitting}
               className="min-h-[44px] w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2 text-base text-zinc-100 focus:border-amber-400 focus:outline-none"
             >
-              {categoryOptions.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
+              {wallets.map((w) => (
+                <option key={w.id} value={w.id}>
+                  {w.name} ({formatRupiah(w.currentBalance)})
                 </option>
               ))}
             </select>
           </div>
-        )}
-      </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div>
-          <label
-            htmlFor="tx-date"
-            className="mb-1.5 block text-sm font-medium text-zinc-300"
-          >
-            Tanggal
-          </label>
-          <input
-            id="tx-date"
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            disabled={submitting}
-            className="min-h-[44px] w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2 text-base text-zinc-100 focus:border-amber-400 focus:outline-none"
-          />
-        </div>
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
+            <div className="min-w-0">
+              <label
+                htmlFor="tx-category"
+                className="mb-1.5 block text-sm font-medium text-zinc-300"
+              >
+                Kategori
+              </label>
+              <select
+                id="tx-category"
+                value={category}
+                onChange={(e) => setCategory(e.target.value as TransactionCategory)}
+                disabled={submitting}
+                className="min-h-[44px] w-full min-w-0 rounded-xl border border-zinc-700 bg-zinc-950 px-2.5 py-2 text-base text-zinc-100 focus:border-amber-400 focus:outline-none sm:px-3.5"
+              >
+                {categoryOptions.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-        {type === 'transfer' && (
-          <div>
-            <label
-              htmlFor="tx-category-transfer"
-              className="mb-1.5 block text-sm font-medium text-zinc-300"
-            >
-              Kategori
-            </label>
-            <input
-              id="tx-category-transfer"
-              type="text"
-              value="Transfer"
-              disabled
-              className="min-h-[44px] w-full rounded-xl border border-zinc-800 bg-zinc-950/60 px-3.5 py-2 text-base text-zinc-400"
-            />
+            <div className="min-w-0">
+              <label
+                htmlFor="tx-date"
+                className="mb-1.5 block text-sm font-medium text-zinc-300"
+              >
+                Tanggal
+              </label>
+              <input
+                id="tx-date"
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                disabled={submitting}
+                className="min-h-[44px] w-full min-w-0 rounded-xl border border-zinc-700 bg-zinc-950 px-2.5 py-2 text-base text-zinc-100 focus:border-amber-400 focus:outline-none sm:px-3.5"
+              />
+            </div>
           </div>
-        )}
-      </div>
+        </>
+      )}
 
       <div>
         <label

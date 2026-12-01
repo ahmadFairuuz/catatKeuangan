@@ -49,6 +49,7 @@ export function HistorySection({
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({})
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
 
   function toggleExpanded(id: string) {
     setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }))
@@ -73,11 +74,12 @@ export function HistorySection({
   }, [transactions])
 
   const defaultMonth = getCurrentYearMonth()
-  const hasActiveFilter =
-    filters.month !== defaultMonth ||
-    filters.type !== '' ||
-    filters.category !== '' ||
-    filters.walletId !== ''
+  const activeFilterCount =
+    Number(filters.month !== defaultMonth) +
+    Number(filters.type !== '') +
+    Number(filters.category !== '') +
+    Number(filters.walletId !== '')
+  const hasActiveFilter = activeFilterCount > 0
 
   function handleResetFilters() {
     onChangeFilters({
@@ -123,25 +125,40 @@ export function HistorySection({
   }
 
   return (
-    <section className="space-y-4">
-      <div className="rounded-2xl border border-zinc-800 bg-zinc-900 p-4">
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-sm font-medium text-zinc-300">
+    <section className="space-y-3 sm:space-y-4">
+      <div className="rounded-2xl border border-zinc-800 bg-zinc-900 p-3 sm:p-4">
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => setMobileFiltersOpen((prev) => !prev)}
+            aria-expanded={mobileFiltersOpen}
+            className="inline-flex min-h-[38px] items-center gap-2 text-sm font-medium text-zinc-300 sm:pointer-events-none"
+          >
             <FilterIcon className="h-4 w-4 text-amber-400" />
             <span>Filter Riwayat</span>
-          </div>
+            {activeFilterCount > 0 && (
+              <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-xs font-semibold text-amber-300 sm:hidden">
+                {activeFilterCount}
+              </span>
+            )}
+            <ChevronDownIcon
+              className={`h-4 w-4 text-zinc-400 transition-transform sm:hidden ${mobileFiltersOpen ? 'rotate-180' : ''}`}
+            />
+          </button>
           {hasActiveFilter && (
             <button
               type="button"
               onClick={handleResetFilters}
-              className="min-h-[36px] rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1 text-sm font-medium text-zinc-200 transition hover:bg-zinc-700"
+              className="min-h-[36px] rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1 text-xs font-medium text-zinc-200 transition hover:bg-zinc-700 sm:text-sm"
             >
               Reset Filter
             </button>
           )}
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div
+          className={`${mobileFiltersOpen ? 'grid' : 'hidden sm:grid'} mt-3 grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-4`}
+        >
           <div className="flex gap-2">
             <input
               type="month"
@@ -222,22 +239,22 @@ export function HistorySection({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900 p-4">
-          <p className="text-sm text-zinc-400">Jumlah Transaksi</p>
-          <p className="mt-1 text-xl font-semibold text-zinc-100 tabular-nums">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-3">
+        <div className="col-span-2 flex items-center justify-between rounded-2xl border border-zinc-800 bg-zinc-900 px-3.5 py-2.5 md:col-span-1 md:block md:p-4">
+          <p className="text-xs text-zinc-400 sm:text-sm">Jumlah Transaksi</p>
+          <p className="text-sm font-semibold text-zinc-100 tabular-nums md:mt-1 md:text-xl">
             {loading ? '...' : `${transactions.length} transaksi`}
           </p>
         </div>
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900 p-4">
-          <p className="text-sm text-zinc-400">Pemasukan (Tanpa Transfer)</p>
-          <p className="mt-1 text-xl font-semibold text-amber-400 tabular-nums">
+        <div className="min-w-0 rounded-2xl border border-zinc-800 bg-zinc-900 p-3 sm:p-4">
+          <p className="text-xs text-zinc-400 sm:text-sm">Pemasukan</p>
+          <p className="mt-0.5 truncate text-base font-semibold text-amber-400 tabular-nums sm:mt-1 sm:text-xl">
             {loading ? '...' : formatRupiah(summary.totalIncome)}
           </p>
         </div>
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900 p-4">
-          <p className="text-sm text-zinc-400">Pengeluaran (Tanpa Transfer)</p>
-          <p className="mt-1 text-xl font-semibold text-amber-400 tabular-nums">
+        <div className="min-w-0 rounded-2xl border border-zinc-800 bg-zinc-900 p-3 sm:p-4">
+          <p className="text-xs text-zinc-400 sm:text-sm">Pengeluaran</p>
+          <p className="mt-0.5 truncate text-base font-semibold text-amber-400 tabular-nums sm:mt-1 sm:text-xl">
             {loading ? '...' : formatRupiah(summary.totalExpense)}
           </p>
         </div>
@@ -281,7 +298,7 @@ export function HistorySection({
             return (
               <article
                 key={tx.id}
-                className="rounded-2xl border border-zinc-800 bg-zinc-900 p-4"
+                className="rounded-2xl border border-zinc-800 bg-zinc-900 p-3 sm:p-4"
               >
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                   <div className="flex min-w-0 items-start gap-3">

@@ -14,8 +14,10 @@ export const TRANSACTION_CATEGORIES = [
   'Tagihan & Kos',
   'Hiburan',
   'Kesehatan',
+  'Ganti Mamah',
   'Gaji',
   'Bonus',
+  'Dari Bu Negara',
   'Transfer',
   'Lainnya',
 ] as const
@@ -28,12 +30,15 @@ export const EXPENSE_CATEGORIES: readonly TransactionCategory[] = [
   'Tagihan & Kos',
   'Hiburan',
   'Kesehatan',
+  'Ganti Mamah',
   'Lainnya',
 ]
 
 export const INCOME_CATEGORIES: readonly TransactionCategory[] = [
   'Gaji',
   'Bonus',
+  'Dari Bu Negara',
+  'Ganti Mamah',
   'Lainnya',
 ]
 

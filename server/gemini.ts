@@ -117,8 +117,9 @@ function buildPrompt(sourceType: MediaSourceType, todayIsoDate: string): string 
     '3. "title" buat singkat, jelas, dan rapi (maksimal 80 karakter).',
     `4. "category" wajib pilih salah satu dari: ${categoryList}.`,
     '5. "date" format YYYY-MM-DD jika pembicara menyebut waktu (misal "tadi pagi"/"hari ini" -> tanggal hari ini, "kemarin" -> tanggal kemarin), atau "" jika tidak disebut.',
-    '6. "type" gunakan "income" jika pembicara menyebut pemasukan (gaji, gajian, bonus, dikasih uang, refund, pemasukan), selain itu gunakan "expense".',
-    '7. Jika audio hening, tidak jelas, atau tidak menyebut transaksi keuangan, kembalikan array "transactions" kosong [].',
+    '6. "type" gunakan "income" jika pembicara menyebut pemasukan (gaji, gajian, bonus, dikasih uang, refund, pemasukan, dari bu negara, atau mamah ganti uang), selain itu gunakan "expense" (termasuk saat menalangi belanja mamah dengan kategori "Ganti Mamah").',
+    '7. Gunakan kategori "Ganti Mamah" jika transaksi untuk menalangi mamah atau uang penggantian dari mamah, dan gunakan "Dari Bu Negara" jika pemasukan berasal dari bu negara.',
+    '8. Jika audio hening, tidak jelas, atau tidak menyebut transaksi keuangan, kembalikan array "transactions" kosong [].',
   ].join('\n')
 }
 

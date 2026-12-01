@@ -131,9 +131,7 @@ export function AiReviewModal({
     let nextCategory = currentCategory
     if (
       nextType === 'expense' &&
-      (currentCategory === 'Gaji' ||
-        currentCategory === 'Bonus' ||
-        currentCategory === 'Transfer')
+      !EXPENSE_CATEGORIES.includes(currentCategory)
     ) {
       nextCategory = 'Makan & Minum'
     } else if (
